@@ -1,6 +1,20 @@
 import db from "../config/db.js";
 
 // =====================================================
+// HELPER UPLOAD FILE SURAT (TANPA DISK LOKAL / VERCEL)
+// =====================================================
+const saveLetterFile = async (file) => {
+  if (!file || !file.buffer) {
+    return null;
+  }
+
+  const base64 = file.buffer.toString("base64");
+  const mimeType = file.mimetype || "application/octet-stream";
+
+  return `data:${mimeType};base64,${base64}`;
+};
+
+// =====================================================
 // GENERATE VISITOR CODE
 // =====================================================
 const visitorCode = () => {
@@ -348,7 +362,7 @@ export const createManualVisit = async (
     // FILE SURAT
     // =================================================
     const uploadedLetterFile = req.file
-      ? `/uploads/letters/${req.file.filename}`
+      ? await saveLetterFile(req.file)
       : null;
 
     // =================================================
@@ -660,7 +674,7 @@ export const createQrVisit = async (
     // FILE SURAT
     // =================================================
     const uploadedLetterFile = req.file
-      ? `/uploads/letters/${req.file.filename}`
+      ? await saveLetterFile(req.file)
       : null;
 
     // =================================================

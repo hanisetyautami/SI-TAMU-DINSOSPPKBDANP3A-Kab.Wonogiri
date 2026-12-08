@@ -1,5 +1,4 @@
-
- // ======================================================
+// ======================================================
  // LOAD ENVIRONMENT VARIABLES TERLEBIH DAHULU
  // ======================================================
 import "dotenv/config";
@@ -142,6 +141,7 @@ app.use(
 const PORT =
   process.env.PORT || 5000;
 
+if (!process.env.VERCEL) {
 app.listen(
   PORT,
   "0.0.0.0",
@@ -204,3 +204,4 @@ app.listen(
 
   }
 );
+}
