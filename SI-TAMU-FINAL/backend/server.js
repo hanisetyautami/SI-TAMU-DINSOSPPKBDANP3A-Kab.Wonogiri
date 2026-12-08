@@ -1,6 +1,6 @@
 // ======================================================
- // LOAD ENVIRONMENT VARIABLES TERLEBIH DAHULU
- // ======================================================
+// LOAD ENVIRONMENT VARIABLES TERLEBIH DAHULU
+// ======================================================
 import "dotenv/config";
 
 import express from "express";
@@ -141,11 +141,8 @@ app.use(
 const PORT =
   process.env.PORT || 5000;
 
-if (!process.env.VERCEL) {
-app.listen(
-  PORT,
-  "0.0.0.0",
-  async () => {
+if (!process.env.VERCEL) {        // tambahan
+  app.listen(PORT, async () => {
 
     console.log(
       "======================================"
@@ -202,6 +199,7 @@ app.listen(
       "======================================"
     );
 
-  }
-);
-}
+  });
+}                                 // tambahan
+
+export default app;               // tambahan
