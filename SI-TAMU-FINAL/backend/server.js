@@ -1,6 +1,7 @@
-// ======================================================
-// LOAD ENVIRONMENT VARIABLES TERLEBIH DAHULU
-// ======================================================
+
+ // ======================================================
+ // LOAD ENVIRONMENT VARIABLES TERLEBIH DAHULU
+ // ======================================================
 import "dotenv/config";
 
 import express from "express";
@@ -11,7 +12,7 @@ import { fileURLToPath } from "url";
 // ======================================================
 // DATABASE (TAMBAHAN PENGUJIAN)
 // ======================================================
-import db from "./config/db.js"; // Sesuaikan path jika file db berada di folder lain
+import db from "./config/db.js";
 
 // ======================================================
 // ROUTES
@@ -34,10 +35,15 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 // CORS
 // ======================================================
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
-    credentials: true,
+    origin: allowedOrigins,
+    credentials: true
   })
 );
 
@@ -138,6 +144,7 @@ const PORT =
 
 app.listen(
   PORT,
+  "0.0.0.0",
   async () => {
 
     console.log(
@@ -153,7 +160,7 @@ app.listen(
     );
 
     console.log(
-      `Server berjalan di http://localhost:${PORT}`
+      `Server berjalan pada port ${PORT}`
     );
 
     console.log(
@@ -177,10 +184,18 @@ app.listen(
     // ======================================================
     try {
       const connection = await db.getConnection();
+
       console.log("DATABASE TIDB: TERHUBUNG");
+
       connection.release();
+
     } catch (error) {
-      console.error("DATABASE TIDB: GAGAL TERHUBUNG ->", error.message);
+
+      console.error(
+        "DATABASE TIDB: GAGAL TERHUBUNG ->",
+        error.message
+      );
+
     }
 
     console.log(
