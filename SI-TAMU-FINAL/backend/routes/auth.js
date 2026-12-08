@@ -35,4 +35,14 @@ router.get("/me", authenticate, getMe);
 // PUT /api/auth/me
 router.put("/me", authenticate, updateMe);
 
+import {
+  getVerification,
+  requestOtp,
+  confirmOtp,
+} from "../controllers/verificationController.js";
+
+router.get("/verification", authenticate, getVerification);
+router.post("/verification/request", authenticate, requestOtp);
+router.post("/verification/confirm", authenticate, confirmOtp);
+
 export default router;

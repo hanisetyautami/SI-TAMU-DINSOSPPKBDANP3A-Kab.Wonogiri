@@ -7,6 +7,8 @@ import {
   createQrVisit,
   checkInQr,
   checkOut,
+  updateVisitor,
+  deleteVisitor,
 } from "../controllers/visitorController.js";
 
 import { authenticate } from "../middleware/auth.js";
@@ -109,6 +111,26 @@ router.patch(
   "/:id/check-out",
   authenticate,
   checkOut
+);
+
+// =====================================================
+// EDIT DATA KUNJUNGAN
+// =====================================================
+
+router.put(
+  "/:id",
+  authenticate,
+  updateVisitor
+);
+
+// =====================================================
+// HAPUS DATA KUNJUNGAN
+// =====================================================
+
+router.delete(
+  "/:id",
+  authenticate,
+  deleteVisitor
 );
 
 export default router;

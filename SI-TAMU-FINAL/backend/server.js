@@ -9,6 +9,11 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 // ======================================================
+// DATABASE (TAMBAHAN PENGUJIAN)
+// ======================================================
+import db from "./config/db.js"; // Sesuaikan path jika file db berada di folder lain
+
+// ======================================================
 // ROUTES
 // ======================================================
 import authRoutes from "./routes/auth.js";
@@ -133,7 +138,7 @@ const PORT =
 
 app.listen(
   PORT,
-  () => {
+  async () => {
 
     console.log(
       "======================================"
@@ -158,6 +163,25 @@ app.listen(
           : "TIDAK TERBACA"
       }`
     );
+
+    console.log(
+      `FONNTE_TOKEN: ${
+        process.env.FONNTE_TOKEN
+          ? "TERBACA"
+          : "TIDAK TERBACA"
+      }`
+    );
+
+    // ======================================================
+    // PENGUJIAN KONEKSI DATABASE TIDB
+    // ======================================================
+    try {
+      const connection = await db.getConnection();
+      console.log("DATABASE TIDB: TERHUBUNG");
+      connection.release();
+    } catch (error) {
+      console.error("DATABASE TIDB: GAGAL TERHUBUNG ->", error.message);
+    }
 
     console.log(
       "======================================"

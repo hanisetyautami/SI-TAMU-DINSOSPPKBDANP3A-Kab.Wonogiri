@@ -307,7 +307,7 @@ export default function Login() {
             <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 shadow-md ring-1 ring-gray-100 sm:h-32 sm:w-32">
 
               <img
-                src={logoImage}
+                src="/logo wng.jpeg"
                 alt="Logo SI-TAMU"
                 className="h-full w-full object-contain"
               />

@@ -1,264 +1,117 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { UserPlus, Loader2, Eye, EyeOff } from "lucide-react";
 
 const API_URL = "http://localhost:5000/api";
 
+const fields = [
+  { name: "name", label: "Nama Lengkap", type: "text", auto: "name" },
+  { name: "email", label: "Email", type: "email", auto: "email" },
+  { name: "phone", label: "Nomor WhatsApp (contoh: 081234567890)", type: "tel", auto: "tel" },
+  { name: "password", label: "Password (minimal 6 karakter)", type: "password", auto: "new-password" },
+  { name: "confirm", label: "Ulangi Password", type: "password", auto: "new-password" },
+];
+
 export default function Register() {
   const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
-
+  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [visible, setVisible] = useState({});
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     setError("");
-    setSuccess("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setError("");
-    setSuccess("");
-
-    if (
-      !formData.name ||
-      !formData.email ||
-      !formData.password ||
-      !formData.confirmPassword
-    ) {
-      setError("Semua field wajib diisi.");
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      setError("Password minimal 6 karakter.");
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError("Konfirmasi password tidak cocok.");
+    if (form.password !== form.confirm) {
+      setError("Konfirmasi password tidak sama.");
       return;
     }
 
     try {
       setLoading(true);
-
       await axios.post(`${API_URL}/auth/register`, {
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        password: form.password,
       });
-
-      setSuccess(
-        "Registrasi berhasil. Silakan login menggunakan akun baru."
-      );
-
-      setFormData({
-        name: "",
-        email: "",
-        password: "",
-        confirmPassword: "",
-      });
-
-      setTimeout(() => {
-        navigate("/login");
-      }, 1500);
-
+      alert("Registrasi berhasil. Silakan login.");
+      navigate("/login", { replace: true });
     } catch (err) {
-      console.error("Register error:", err);
-
-      if (err.response?.data?.message) {
-        setError(err.response.data.message);
-      } else {
-        setError("Terjadi kesalahan server.");
-      }
+      setError(err.response?.data?.message || "Server tidak dapat memproses registrasi.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f8f6] flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-
-        {/* LOGO */}
-        <div className="text-center mb-7">
-          <div className="flex justify-center mb-3">
-            <img
-              src="/logo-sitamu.png"
-              alt="Logo SI-TAMU"
-              className="w-32 h-32 object-contain"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
+    <div className="flex min-h-screen items-center justify-center bg-[#F5F8F6] px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg ring-1 ring-gray-100 sm:p-8">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-50 text-green-700">
+            <UserPlus size={28} />
           </div>
-
-          <h1 className="text-xl font-bold text-gray-800">
-            SI-TAMU DINOSPPKBP3A
-          </h1>
-
-          <p className="text-sm text-gray-700">
-            KABUPATEN WONOGIRI
-          </p>
+          <h1 className="text-2xl font-extrabold text-gray-800">Daftar Akun Admin</h1>
+          <p className="mt-1.5 text-sm text-gray-500">SI-TAMU DINSOSPPKBP3A Wonogiri</p>
         </div>
 
-        {/* REGISTER CARD */}
-        <div className="bg-white rounded-xl shadow-md p-7">
-
-          <div className="text-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">
-              Daftar Akun
-            </h2>
-
-            <p className="text-sm text-gray-500 mt-1">
-              Buat akun admin SI-TAMU
-            </p>
+        {error && (
+          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
           </div>
+        )}
 
-          {/* ERROR */}
-          {error && (
-            <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {fields.map((field) => (
+            <label key={field.name} className="block text-sm font-semibold text-gray-700">
+              {field.label}
+              <span className="relative mt-2 block">
+                <input
+                  name={field.name}
+                  type={field.type === "password" && visible[field.name] ? "text" : field.type}
+                  autoComplete={field.auto}
+                  value={form[field.name]}
+                  onChange={handleChange}
+                  minLength={field.type === "password" ? 6 : undefined}
+                  required
+                  className="w-full rounded-xl border border-gray-300 py-3 pl-4 pr-12 font-normal outline-none focus:border-green-700 focus:ring-4 focus:ring-green-100"
+                />
+                {field.type === "password" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisible((prev) => ({ ...prev, [field.name]: !prev[field.name] }))
+                    }
+                    aria-label={visible[field.name] ? "Sembunyikan password" : "Tampilkan password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                  >
+                    {visible[field.name] ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                )}
+              </span>
+            </label>
+          ))}
 
-          {/* SUCCESS */}
-          {success && (
-            <div className="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-              {success}
-            </div>
-          )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 py-3.5 text-sm font-bold text-white hover:bg-green-800 disabled:bg-gray-400"
+          >
+            {loading ? <Loader2 size={19} className="animate-spin" /> : <UserPlus size={19} />}
+            {loading ? "Memproses..." : "Daftar"}
+          </button>
+        </form>
 
-          <form onSubmit={handleSubmit}>
-
-            {/* NAMA */}
-            <div className="mb-4">
-              <label
-                htmlFor="name"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Nama Lengkap
-              </label>
-
-              <input
-                id="name"
-                name="name"
-                type="text"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Masukkan nama lengkap"
-                autoComplete="name"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:ring-2 focus:ring-green-100"
-              />
-            </div>
-
-            {/* EMAIL */}
-            <div className="mb-4">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Email
-              </label>
-
-              <input
-                id="email"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="Masukkan email"
-                autoComplete="email"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:ring-2 focus:ring-green-100"
-              />
-            </div>
-
-            {/* PASSWORD */}
-            <div className="mb-4">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Password
-              </label>
-
-              <input
-                id="password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Minimal 6 karakter"
-                autoComplete="new-password"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:ring-2 focus:ring-green-100"
-              />
-            </div>
-
-            {/* CONFIRM PASSWORD */}
-            <div className="mb-6">
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Konfirmasi Password
-              </label>
-
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                placeholder="Ulangi password"
-                autoComplete="new-password"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-700 focus:ring-2 focus:ring-green-100"
-              />
-            </div>
-
-            {/* REGISTER */}
-            <button
-              type="submit"
-              disabled={loading}
-              className={`w-full rounded-lg py-3 text-sm font-semibold text-white transition ${
-                loading
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-green-700 hover:bg-green-800"
-              }`}
-            >
-              {loading ? "Mendaftarkan..." : "Daftar Akun"}
-            </button>
-          </form>
-
-          {/* BACK TO LOGIN */}
-          <div className="mt-6 pt-5 border-t border-gray-100 text-center">
-            <p className="text-sm text-gray-500">
-              Sudah punya akun?
-            </p>
-
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="mt-1 text-sm font-semibold text-green-700 hover:text-green-800 hover:underline"
-            >
-              Kembali ke Login
-            </button>
-          </div>
-        </div>
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Sudah punya akun?{" "}
+          <Link to="/login" className="font-bold text-green-700 hover:underline">Masuk</Link>
+        </p>
       </div>
     </div>
   );

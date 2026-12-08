@@ -15,7 +15,19 @@ const JWT_SECRET =
 // ======================================================
 export const register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, phone } = req.body;
+
+    // Nomor WhatsApp untuk verifikasi (disimpan dalam format 08...)
+    const cleanPhone = String(phone || "")
+      .replace(/[\s-]/g, "")
+      .replace(/^\+?62/, "0");
+
+    if (!/^08\d{8,12}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Nomor WhatsApp tidak valid. Contoh: 081234567890.",
+      });
+    }
 
     // --------------------------------------------------
     // VALIDASI
@@ -78,15 +90,16 @@ export const register = async (req, res) => {
     const [result] = await db.execute(
       `
       INSERT INTO users
-        (name, email, password, role)
+        (name, email, password, role, phone)
       VALUES
-        (?, ?, ?, ?)
+        (?, ?, ?, ?, ?)
       `,
       [
         name.trim(),
         cleanEmail,
         hashedPassword,
         role,
+        cleanPhone,
       ]
     );
 

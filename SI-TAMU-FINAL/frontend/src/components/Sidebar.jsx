@@ -11,51 +11,40 @@ import {
   ClipboardPlus,
 } from "lucide-react";
 
-import logoImage from "../assets/si-tamulogo.jpg";
+import logoImage from "../assets/logo wonogiri.jpeg";
 
-
-// ========================================
-// MENU SIDEBAR
-// ========================================
 const menus = [
   {
     name: "Dashboard",
     section: "",
     icon: LayoutDashboard,
   },
-
-  // TAMBAHAN REGISTRASI
   {
     name: "Registrasi",
     section: "registrasi",
     icon: ClipboardPlus,
   },
-
   {
     name: "Data Kunjungan",
     section: "data",
     icon: Users,
   },
-
   {
     name: "Laporan",
     section: "laporan",
     icon: FileText,
   },
-
   {
     name: "Pengaturan",
     section: "pengaturan",
     icon: Settings,
   },
-
   {
     name: "Akun",
     section: "akun",
     icon: User,
   },
 ];
-
 
 function Sidebar() {
   const navigate = useNavigate();
@@ -64,10 +53,6 @@ function Sidebar() {
   const [namaUser, setNamaUser] = useState("Admin");
   const [roleUser, setRoleUser] = useState("Petugas");
 
-
-  // ========================================
-  // AMBIL DATA USER DARI LOCAL STORAGE
-  // ========================================
   useEffect(() => {
     try {
       const storedUser = JSON.parse(
@@ -78,60 +63,32 @@ function Sidebar() {
         if (storedUser.name) {
           setNamaUser(storedUser.name);
         }
-
         if (storedUser.role) {
           setRoleUser(storedUser.role);
         }
       }
     } catch (e) {
-      console.error(
-        "Gagal memuat data user di sidebar:",
-        e
-      );
+      console.error("Gagal memuat data user di sidebar:", e);
     }
   }, []);
 
-
-  // ========================================
-  // SECTION DARI URL
-  // ========================================
   const currentSection =
     new URLSearchParams(location.search).get("section") || "";
 
-
-  // ========================================
-  // MENU CLICK
-  // ========================================
   const handleMenuClick = (section) => {
-
-    // DASHBOARD
     if (section === "") {
       navigate("/admin");
-    }
-
-    // REGISTRASI
-    else if (section === "registrasi") {
+    } else if (section === "registrasi") {
       navigate("/RegistrationDashboard");
-    }
-
-    // MENU LAINNYA
-    else {
+    } else {
       navigate(`/admin?section=${section}`);
     }
   };
 
-
-  // ========================================
-  // USERS
-  // ========================================
   const handleUsersClick = () => {
     navigate("/admin/users");
   };
 
-
-  // ========================================
-  // LOGOUT
-  // ========================================
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("isAuthenticated");
@@ -143,12 +100,11 @@ function Sidebar() {
     });
   };
 
-
   return (
     <aside
       className="
         hidden md:flex
-        w-[205px]
+        w-64
         min-h-screen
         bg-[#005B3F]
         text-white
@@ -160,25 +116,17 @@ function Sidebar() {
         justify-between
       "
     >
-
-      {/* ========================================
-          BAGIAN ATAS
-      ========================================= */}
+      {/* BAGIAN ATAS */}
       <div>
-
-        {/* ========================================
-            LOGO
-        ========================================= */}
-        <div className="px-4 pt-6 pb-7">
-
-          <div className="flex items-center gap-3">
-
+        {/* LOGO */}
+        <div className="px-5 pt-7 pb-8">
+          <div className="flex items-center gap-3.5">
             <img
               src={logoImage}
               alt="Logo SI-TAMU Dinsos PPKB P3A Kabupaten Wonogiri"
               className="
-                w-10
-                h-10
+                w-12
+                h-12
                 object-contain
                 flex-shrink-0
                 rounded-md
@@ -186,83 +134,47 @@ function Sidebar() {
             />
 
             <div className="min-w-0">
-
-              <h1
-                className="
-                  text-[17px]
-                  font-bold
-                  leading-none
-                  tracking-wide
-                "
-              >
+              <h1 className="text-[20px] font-bold leading-none tracking-wide">
                 SI-TAMU
               </h1>
 
-              <p
-                className="
-                  mt-1
-                  text-[7px]
-                  font-semibold
-                  leading-tight
-                  text-white
-                  tracking-wide
-                "
-              >
+              <p className="mt-1.5 text-[9px] font-semibold leading-tight text-white tracking-wide">
                 DINSOSPPKBP3A
               </p>
 
-              <p
-                className="
-                  text-[7px]
-                  leading-tight
-                  text-emerald-200
-                  tracking-wide
-                "
-              >
+              <p className="text-[9px] leading-tight text-emerald-200 tracking-wide">
                 KABUPATEN WONOGIRI
               </p>
-
             </div>
-
           </div>
-
         </div>
 
-
-        {/* ========================================
-            MENU UTAMA
-        ========================================= */}
-        <nav className="px-3 space-y-2">
-
+        {/* MENU UTAMA */}
+        <nav className="px-3.5 space-y-2">
           {menus.map((menu) => {
-
             const Icon = menu.icon;
 
-            // CEK MENU AKTIF
             const isActive =
               menu.section === "registrasi"
                 ? location.pathname === "/RegistrationDashboard"
                 : location.pathname === "/admin" &&
                   currentSection === menu.section;
 
-
             return (
               <button
                 key={menu.name}
                 type="button"
-                onClick={() =>
-                  handleMenuClick(menu.section)
-                }
+                onClick={() => handleMenuClick(menu.section)}
                 className={`
                   w-full
                   flex
                   items-center
-                  gap-3
-                  px-3.5
-                  py-3
+                  gap-3.5
+                  px-4
+                  py-3.5
                   rounded-lg
                   text-left
-                  text-[13px]
+                  text-[14px]
                   font-medium
                   transition-all
                   duration-200
@@ -274,27 +186,18 @@ function Sidebar() {
                   }
                 `}
               >
-
-                {/* Diubah agar ikon lebih minimalis dengan ukuran 16 dan strokeWidth 1.5 */}
                 <Icon
-                  size={16}
-                  strokeWidth={1.5}
-                  className="flex-shrink-0 opacity-90"
+                  size={18}
+                  strokeWidth={1.75}
+                  className="flex-shrink-0 opacity-95"
                 />
 
-                <span>
-                  {menu.name}
-                </span>
-
+                <span>{menu.name}</span>
               </button>
             );
-
           })}
 
-
-          {/* ========================================
-              MENU USERS
-          ========================================= */}
+          {/* MENU USERS */}
           <button
             type="button"
             onClick={handleUsersClick}
@@ -302,12 +205,12 @@ function Sidebar() {
               w-full
               flex
               items-center
-              gap-3
-              px-3.5
-              py-3
+              gap-3.5
+              px-4
+              py-3.5
               rounded-lg
               text-left
-              text-[13px]
+              text-[14px]
               font-medium
               transition-all
               duration-200
@@ -319,49 +222,27 @@ function Sidebar() {
               }
             `}
           >
-
             <Users
-              size={16}
-              strokeWidth={1.5}
-              className="flex-shrink-0 opacity-90"
+              size={18}
+              strokeWidth={1.75}
+              className="flex-shrink-0 opacity-95"
             />
 
-            <span>
-              Users
-            </span>
-
+            <span>Users</span>
           </button>
-
         </nav>
-
       </div>
 
-
-      {/* ========================================
-          BAGIAN BAWAH
-      ========================================= */}
-      <div className="px-3 pb-5 pt-4">
-
-        {/* ========================================
-            INFORMASI USER
-        ========================================= */}
-        <div
-          className="
-            mb-3
-            rounded-lg
-            bg-[#08754F]
-            px-3
-            py-3
-          "
-        >
-
-          <div className="flex items-center gap-2">
-
+      {/* BAGIAN BAWAH */}
+      <div className="px-3.5 pb-6 pt-4">
+        {/* INFORMASI USER */}
+        <div className="mb-3 rounded-lg bg-[#08754F] px-3.5 py-3.5">
+          <div className="flex items-center gap-2.5">
             <div
               className="
                 flex
-                h-8
-                w-8
+                h-9
+                w-9
                 flex-shrink-0
                 items-center
                 justify-center
@@ -370,43 +251,22 @@ function Sidebar() {
                 text-[#08753f]
               "
             >
-              <User size={15} strokeWidth={1.75} />
+              <User size={17} strokeWidth={1.75} />
             </div>
 
-
             <div className="min-w-0">
-
-              <p
-                className="
-                  truncate
-                  text-[12px]
-                  font-semibold
-                  text-white
-                "
-              >
+              <p className="truncate text-[13px] font-semibold text-white">
                 {namaUser}
               </p>
 
-              <p
-                className="
-                  truncate
-                  text-[10px]
-                  text-emerald-200
-                "
-              >
+              <p className="truncate text-[11px] text-emerald-200">
                 {roleUser}
               </p>
-
             </div>
-
           </div>
-
         </div>
 
-
-        {/* ========================================
-            LOGOUT
-        ========================================= */}
+        {/* LOGOUT */}
         <button
           type="button"
           onClick={handleLogout}
@@ -414,11 +274,12 @@ function Sidebar() {
             w-full
             flex
             items-center
-            gap-3
-            px-3.5
-            py-3
+            gap-3.5
+            px-4
+            py-3.5
             rounded-lg
-            text-[13px]
+            text-left
+            text-[14px]
             font-medium
             text-emerald-50
             hover:bg-[#08754F]
@@ -427,24 +288,13 @@ function Sidebar() {
             duration-200
           "
         >
+          <LogOut size={18} strokeWidth={1.75} className="opacity-95" />
 
-          <LogOut
-            size={16}
-            strokeWidth={1.5}
-            className="opacity-90"
-          />
-
-          <span>
-            Keluar
-          </span>
-
+          <span>Keluar</span>
         </button>
-
       </div>
-
     </aside>
   );
 }
-
 
 export default Sidebar;
