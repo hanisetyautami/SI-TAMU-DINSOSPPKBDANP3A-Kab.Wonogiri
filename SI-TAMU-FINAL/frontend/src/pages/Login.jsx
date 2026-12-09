@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -13,13 +14,16 @@ import {
   Loader2,
 } from "lucide-react";
 
-import logoImage from "../assets/si-tamulogo.jpg";
-
 // ========================================
-// API
+// API CONFIGURATION
 // ========================================
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV
+    ? "http://localhost:5000/api"
+    : "")
+).replace(/\/+$/, "");
 
 // ========================================
 // LOGIN
@@ -43,25 +47,20 @@ export default function Login() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showPassword, setShowPassword] =
-    useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // ======================================
   // HANDLE INPUT
   // ======================================
 
   const handleChange = (e) => {
-    const {
-      name,
-      value,
-    } = e.target;
+    const { name, value } = e.target;
 
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
 
-    // Hapus pesan error saat mengetik
     if (error) {
       setError("");
     }
@@ -76,18 +75,17 @@ export default function Login() {
 
     setError("");
 
-    // ====================================
     // VALIDASI
-    // ====================================
+    if (!formData.email || !formData.password) {
+      setError("Email dan password wajib diisi.");
+      return;
+    }
 
-    if (
-      !formData.email ||
-      !formData.password
-    ) {
+    // VALIDASI API URL
+    if (!API_URL) {
       setError(
-        "Email dan password wajib diisi."
+        "URL backend belum dikonfigurasi. Periksa VITE_API_URL di Vercel."
       );
-
       return;
     }
 
@@ -106,9 +104,9 @@ export default function Login() {
         },
         {
           headers: {
-            "Content-Type":
-              "application/json",
+            "Content-Type": "application/json",
           },
+          timeout: 30000,
         }
       );
 
@@ -116,7 +114,7 @@ export default function Login() {
       // AMBIL RESPONSE
       // ==================================
 
-        const token =
+      const token =
         response.data?.token ||
         response.data?.access_token ||
         response.data?.accessToken ||
@@ -124,14 +122,11 @@ export default function Login() {
         response.data?.data?.access_token ||
         response.data?.data?.accessToken;
 
-        const user =
+      const user =
         response.data?.user ||
         response.data?.data?.user ||
         null;
 
-        console.log("LOGIN RESPONSE:", response.data);
-        console.log("TOKEN YANG DIDAPAT:", token);
-        console.log("USER YANG DIDAPAT:", user);
       // ==================================
       // VALIDASI RESPONSE
       // ==================================
@@ -140,7 +135,6 @@ export default function Login() {
         setError(
           "Login berhasil tetapi token tidak diterima dari server."
         );
-
         return;
       }
 
@@ -194,54 +188,37 @@ export default function Login() {
       });
 
     } catch (err) {
-      console.error(
-        "Login error:",
-        err
-      );
+      console.error("Login error:", err);
 
       // ==================================
       // ERROR DARI BACKEND
       // ==================================
 
-      if (
-        err.response?.data?.message
-      ) {
-        setError(
-          err.response.data.message
-        );
+      if (err.response?.data?.message) {
+        setError(err.response.data.message);
       }
 
       // ==================================
       // 401
       // ==================================
 
-      else if (
-        err.response?.status === 401
-      ) {
-        setError(
-          "Email atau password salah."
-        );
+      else if (err.response?.status === 401) {
+        setError("Email atau password salah.");
       }
 
       // ==================================
       // 400
       // ==================================
 
-      else if (
-        err.response?.status === 400
-      ) {
-        setError(
-          "Data login tidak lengkap."
-        );
+      else if (err.response?.status === 400) {
+        setError("Data login tidak lengkap.");
       }
 
       // ==================================
       // 404
       // ==================================
 
-      else if (
-        err.response?.status === 404
-      ) {
+      else if (err.response?.status === 404) {
         setError(
           "Endpoint login tidak ditemukan. Periksa backend."
         );
@@ -251,24 +228,29 @@ export default function Login() {
       // 500
       // ==================================
 
-      else if (
-        err.response?.status === 500
-      ) {
+      else if (err.response?.status === 500) {
         setError(
-          "Terjadi kesalahan pada server. Periksa terminal backend."
+          "Terjadi kesalahan pada server. Periksa backend."
         );
       }
 
       // ==================================
-      // SERVER TIDAK AKTIF
+      // TIMEOUT
       // ==================================
 
-      else if (
-        err.request &&
-        !err.response
-      ) {
+      else if (err.code === "ECONNABORTED") {
         setError(
-          "Server backend tidak dapat dihubungi."
+          "Koneksi ke server terlalu lama. Silakan coba kembali."
+        );
+      }
+
+      // ==================================
+      // SERVER TIDAK AKTIF / CORS
+      // ==================================
+
+      else if (err.request && !err.response) {
+        setError(
+          "Server backend tidak dapat dihubungi. Periksa URL backend dan konfigurasi CORS."
         );
       }
 
@@ -277,9 +259,7 @@ export default function Login() {
       // ==================================
 
       else {
-        setError(
-          "Terjadi kesalahan saat login."
-        );
+        setError("Terjadi kesalahan saat login.");
       }
 
     } finally {
@@ -296,9 +276,7 @@ export default function Login() {
 
       <div className="w-full max-w-md">
 
-        {/* ==================================
-            LOGO / IDENTITAS
-        ================================== */}
+        {/* LOGO / IDENTITAS */}
 
         <div className="text-center mb-7">
 
@@ -330,15 +308,11 @@ export default function Login() {
 
         </div>
 
-        {/* ==================================
-            CARD LOGIN
-        ================================== */}
+        {/* CARD LOGIN */}
 
         <div className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-gray-100 sm:p-8">
 
-          {/* ==================================
-              TITLE
-          ================================== */}
+          {/* TITLE */}
 
           <div className="mb-7 text-center">
 
@@ -361,9 +335,7 @@ export default function Login() {
 
           </div>
 
-          {/* ==================================
-              ERROR
-          ================================== */}
+          {/* ERROR */}
 
           {error && (
 
@@ -382,17 +354,11 @@ export default function Login() {
 
           )}
 
-          {/* ==================================
-              FORM
-          ================================== */}
+          {/* FORM */}
 
-          <form
-            onSubmit={handleSubmit}
-          >
+          <form onSubmit={handleSubmit}>
 
-            {/* ==================================
-                EMAIL
-            ================================== */}
+            {/* EMAIL */}
 
             <div className="mb-5">
 
@@ -415,12 +381,8 @@ export default function Login() {
                   id="email"
                   name="email"
                   type="email"
-                  value={
-                    formData.email
-                  }
-                  onChange={
-                    handleChange
-                  }
+                  value={formData.email}
+                  onChange={handleChange}
                   placeholder="Masukkan email"
                   autoComplete="email"
                   disabled={loading}
@@ -431,9 +393,7 @@ export default function Login() {
 
             </div>
 
-            {/* ==================================
-                PASSWORD
-            ================================== */}
+            {/* PASSWORD */}
 
             <div className="mb-6">
 
@@ -460,12 +420,8 @@ export default function Login() {
                       ? "text"
                       : "password"
                   }
-                  value={
-                    formData.password
-                  }
-                  onChange={
-                    handleChange
-                  }
+                  value={formData.password}
+                  onChange={handleChange}
                   placeholder="Masukkan password"
                   autoComplete="current-password"
                   disabled={loading}
@@ -477,10 +433,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() =>
-                    setShowPassword(
-                      (prev) =>
-                        !prev
-                    )
+                    setShowPassword((prev) => !prev)
                   }
                   disabled={loading}
                   aria-label={
@@ -492,13 +445,9 @@ export default function Login() {
                 >
 
                   {showPassword ? (
-                    <EyeOff
-                      size={19}
-                    />
+                    <EyeOff size={19} />
                   ) : (
-                    <Eye
-                      size={19}
-                    />
+                    <Eye size={19} />
                   )}
 
                 </button>
@@ -507,9 +456,7 @@ export default function Login() {
 
             </div>
 
-            {/* ==================================
-                LOGIN BUTTON
-            ================================== */}
+            {/* LOGIN BUTTON */}
 
             <button
               type="submit"
@@ -532,9 +479,7 @@ export default function Login() {
                 </>
               ) : (
                 <>
-                  <LogIn
-                    size={19}
-                  />
+                  <LogIn size={19} />
 
                   Masuk
                 </>
@@ -544,9 +489,7 @@ export default function Login() {
 
           </form>
 
-          {/* ==================================
-              REGISTER
-          ================================== */}
+          {/* REGISTER */}
 
           <div className="mt-6 border-t border-gray-100 pt-5 text-center">
 
@@ -556,17 +499,11 @@ export default function Login() {
 
             <button
               type="button"
-              onClick={() =>
-                navigate(
-                  "/register"
-                )
-              }
+              onClick={() => navigate("/register")}
               className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-green-700 transition hover:text-green-800 hover:underline"
             >
 
-              <UserPlus
-                size={17}
-              />
+              <UserPlus size={17} />
 
               Daftar akun admin
 
