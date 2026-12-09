@@ -1,24 +1,12 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api, { API_URL } from "../services/api"; // Sesuaikan path dengan lokasi file api.js
 import {
   UserPlus,
   Loader2,
   Eye,
   EyeOff,
 } from "lucide-react";
-
-// ========================================
-// API CONFIGURATION
-// ========================================
-
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? "http://localhost:5000/api"
-    : "")
-).replace(/\/+$/, "");
 
 // ========================================
 // FORM FIELDS
@@ -127,7 +115,7 @@ export default function Register() {
     // VALIDASI API
     if (!API_URL) {
       setError(
-        "URL backend belum dikonfigurasi. Periksa VITE_API_URL di Vercel."
+        "URL backend belum dikonfigurasi. Periksa konfigurasi api.js atau VITE_API_URL."
       );
       return;
     }
@@ -139,8 +127,8 @@ export default function Register() {
       // REQUEST REGISTER KE BACKEND
       // ==================================
 
-      const response = await axios.post(
-        `${API_URL}/auth/register`,
+      const response = await api.post(
+        "/auth/register",
         {
           name: form.name.trim(),
           email: form.email.trim(),
@@ -148,9 +136,6 @@ export default function Register() {
           password: form.password,
         },
         {
-          headers: {
-            "Content-Type": "application/json",
-          },
           timeout: 30000,
         }
       );
