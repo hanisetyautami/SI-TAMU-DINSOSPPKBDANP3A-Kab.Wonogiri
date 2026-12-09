@@ -1,7 +1,66 @@
+
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-const api = axios.create({baseURL:API_URL,headers:{"Content-Type":"application/json"}});
-api.interceptors.request.use(config=>{const token=localStorage.getItem("sitamu_token");if(token)config.headers.Authorization=`Bearer ${token}`;return config;});
-api.interceptors.response.use(r=>r,e=>{if(e.response?.status===401){localStorage.removeItem("sitamu_token");localStorage.removeItem("sitamu_user");}return Promise.reject(e);});
+// ========================================
+// KONFIGURASI URL BACKEND SI-TAMU
+// ========================================
+
+export const API_URL =
+  import.meta.env.VITE_API_URL ||
+  "https://si-tamu-dinsosppkbdanp-3-a-kab-wono-rust.vercel.app/api";
+
+// ========================================
+// AXIOS INSTANCE
+// ========================================
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// ========================================
+// REQUEST INTERCEPTOR
+// Mengirim token autentikasi
+// ========================================
+
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("sitamu_token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// ========================================
+// RESPONSE INTERCEPTOR
+// Menangani error autentikasi
+// ========================================
+
+api.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("sitamu_token");
+      localStorage.removeItem("sitamu_user");
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// ========================================
+// EXPORT API
+// ========================================
+
 export default api;
