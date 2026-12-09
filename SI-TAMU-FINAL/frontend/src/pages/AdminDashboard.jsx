@@ -6,6 +6,7 @@ import React, {
 } from "react";
 
 import axios from "axios";
+import { API_URL } from "./api";
 
 import {
   LayoutDashboard,
@@ -46,14 +47,11 @@ import {
    API CONFIG
 ========================================================= */
 
-const rawEnvApiUrl = String(import.meta.env.VITE_API_BASE_URL || "").trim();
-const API_URL = (rawEnvApiUrl || "http://localhost:5000/api").replace(/\/+$/, "");
-
 const rawEnvFileUrl = String(import.meta.env.VITE_FILE_URL || "").trim();
 const FILE_URL = (
   rawEnvFileUrl ||
   API_URL.replace(/\/api$/i, "") ||
-  "http://localhost:5000"
+  "https://si-tamu-dinsosppkbdanp-3-a-kab-wono-rust.vercel.app"
 ).replace(/\/+$/, "");
 
 /* =========================================================
