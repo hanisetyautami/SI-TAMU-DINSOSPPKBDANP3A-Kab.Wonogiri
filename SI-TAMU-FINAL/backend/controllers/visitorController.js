@@ -1481,3 +1481,54 @@ export const getVisitorsFixed = async (req, res) => {
     });
   }
 };
+
+// =====================================================
+// TAMBAHAN: CEK KONEKSI & TABEL DATABASE
+// =====================================================
+export const debugVisitorsDb = async (req, res) => {
+  try {
+    const [dbNameRows] = await db.query("SELECT DATABASE() AS current_db");
+    const [tablesRows] = await db.query("SHOW TABLES");
+
+    let dinsosCount = null;
+    let dinsosError = null;
+    try {
+      const [cnt] = await db.query(
+        "SELECT COUNT(*) AS total FROM buku_tamu_dinsos"
+      );
+      dinsosCount = cnt[0]?.total ?? 0;
+    } catch (err) {
+      dinsosError = err.message;
+    }
+
+    let visitorsCount = null;
+    let visitorsError = null;
+    try {
+      const [cnt] = await db.query("SELECT COUNT(*) AS total FROM visitors");
+      visitorsCount = cnt[0]?.total ?? 0;
+    } catch (err) {
+      visitorsError = err.message;
+    }
+
+    return res.json({
+      success: true,
+      database: dbNameRows[0]?.current_db || null,
+      tables: tablesRows.map((row) => Object.values(row)[0]),
+      counts: {
+        buku_tamu_dinsos: dinsosCount,
+        visitors: visitorsCount,
+      },
+      errors: {
+        buku_tamu_dinsos: dinsosError,
+        visitors: visitorsError,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Koneksi database gagal.",
+      error: error.message,
+      code: error.code || null,
+    });
+  }
+};

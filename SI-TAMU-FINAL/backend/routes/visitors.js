@@ -4,6 +4,7 @@ import multer from "multer";
 import {
   getVisitors,
   getVisitorsFixed,
+  debugVisitorsDb,
   createManualVisit,
   createQrVisit,
   checkInQr,
@@ -66,6 +67,17 @@ router.get(
   "/all",
   authenticate,
   getVisitorsFixed
+);
+
+// =====================================================
+// TAMBAHAN: CEK KONEKSI & TABEL DATABASE
+// ADMIN SAJA
+// =====================================================
+
+router.get(
+  "/debug-db",
+  authenticate,
+  debugVisitorsDb
 );
 
 // =====================================================
