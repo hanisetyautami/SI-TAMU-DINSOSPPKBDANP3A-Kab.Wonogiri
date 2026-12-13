@@ -18,10 +18,7 @@ const saveLetterFile = async (file) => {
 // GENERATE VISITOR CODE
 // =====================================================
 const visitorCode = () => {
-  const random = Math.floor(
-    100000 + Math.random() * 900000
-  );
-
+  const random = Math.floor(100000 + Math.random() * 900000);
   return `VIS-${random}`;
 };
 
@@ -29,10 +26,7 @@ const visitorCode = () => {
 // GENERATE VISIT CODE
 // =====================================================
 const visitCode = () => {
-  const random = Math.floor(
-    100000 + Math.random() * 900000
-  );
-
+  const random = Math.floor(100000 + Math.random() * 900000);
   return `KUN-${random}`;
 };
 
@@ -45,9 +39,7 @@ const visitCode = () => {
 // =====================================================
 export const getVisitors = async (req, res) => {
   try {
-    // =================================================
-    // 1. DATA DARI TABEL VISITORS
-    // =================================================
+    // DATA DARI TABEL VISITORS
     const [visitorsRows] = await db.query(`
       SELECT
         v.id,
@@ -76,7 +68,11 @@ export const getVisitors = async (req, res) => {
         v.event_place,
         v.letter_file,
         v.department_id,
-        CASE WHEN v.visit_type = 'masyarakat' THEN COALESCE(NULLIF(v.tempat_pelayanan, ''), 'SLRT') ELSE COALESCE(d.name, CAST(v.department_id AS CHAR), '-') END AS department_name,
+        CASE
+          WHEN v.visit_type = 'masyarakat'
+            THEN COALESCE(NULLIF(v.tempat_pelayanan, ''), 'SLRT')
+          ELSE COALESCE(d.name, CAST(v.department_id AS CHAR), '-')
+        END AS department_name,
         'DATABASE' AS source,
         v.id AS source_id
       FROM visitors v
@@ -84,9 +80,7 @@ export const getVisitors = async (req, res) => {
       ORDER BY v.created_at DESC
     `);
 
-    // =================================================
-    // 2. DATA DARI BUKU TAMU LAMA
-    // =================================================
+    // DATA DARI BUKU TAMU LAMA
     let excelRows = [];
 
     try {
@@ -123,87 +117,70 @@ export const getVisitors = async (req, res) => {
       excelRows = rows;
     } catch (error) {
       console.warn(
-        'Tidak dapat mengambil buku_tamu_dinsos:',
+        "Tidak dapat mengambil buku_tamu_dinsos:",
         error.message
       );
 
       excelRows = [];
     }
 
-    // =================================================
-    // 3. HINDARI DUPLIKASI ANTAR SUMBER
-    // =================================================
+    // HINDARI DUPLIKASI ANTAR SUMBER
     const normalize = (value) =>
-      String(value ?? '')
+      String(value ?? "")
         .trim()
         .toLowerCase()
-        .replace(/\s+/g, ' ');
+        .replace(/\s+/g, " ");
 
     const getDateKey = (value) => {
-      if (!value) return '';
+      if (!value) return "";
 
       if (value instanceof Date) {
         return `${value.getFullYear()}-${String(
           value.getMonth() + 1
-        ).padStart(2, '0')}-${String(
+        ).padStart(2, "0")}-${String(
           value.getDate()
-        ).padStart(2, '0')}`;
+        ).padStart(2, "0")}`;
       }
 
       return String(value).slice(0, 10);
     };
 
     const getDuplicateKey = (visitor) => {
-      const identity = normalize(
-        visitor.identity_number
-      );
-
-      const name = normalize(
-        visitor.full_name
-      );
-
+      const identity = normalize(visitor.identity_number);
+      const name = normalize(visitor.full_name);
       const personKey = identity || name;
 
       return [
         personKey,
-        getDateKey(
-          visitor.created_at || visitor.visit_date
-        ),
-        normalize(visitor.visit_type).replace(
-          /[_-]+/g,
-          ' '
-        ),
+        getDateKey(visitor.created_at || visitor.visit_date),
+        normalize(visitor.visit_type).replace(/[_-]+/g, " "),
         normalize(visitor.purpose),
-      ].join('|');
+      ].join("|");
     };
 
     const combinedVisitors = [];
     const seenKeys = new Set();
 
-    [...visitorsRows, ...excelRows].forEach(
-      (visitor) => {
-        const key = getDuplicateKey(visitor);
+    [...visitorsRows, ...excelRows].forEach((visitor) => {
+      const key = getDuplicateKey(visitor);
 
-        const canCheckDuplicate = Boolean(
-          (visitor.identity_number || visitor.full_name) &&
-          (visitor.created_at || visitor.visit_date)
-        );
+      const canCheckDuplicate = Boolean(
+        (visitor.identity_number || visitor.full_name) &&
+        (visitor.created_at || visitor.visit_date)
+      );
 
-        if (canCheckDuplicate && seenKeys.has(key)) {
-          return;
-        }
-
-        if (canCheckDuplicate) {
-          seenKeys.add(key);
-        }
-
-        combinedVisitors.push(visitor);
+      if (canCheckDuplicate && seenKeys.has(key)) {
+        return;
       }
-    );
 
-    // =================================================
-    // 4. URUTKAN BERDASARKAN TANGGAL TERBARU
-    // =================================================
+      if (canCheckDuplicate) {
+        seenKeys.add(key);
+      }
+
+      combinedVisitors.push(visitor);
+    });
+
+    // URUTKAN BERDASARKAN TANGGAL TERBARU
     combinedVisitors.sort((a, b) => {
       const dateA = new Date(
         a.created_at || a.visit_date || 0
@@ -219,21 +196,17 @@ export const getVisitors = async (req, res) => {
       );
     });
 
-    // =================================================
-    // 5. RESPONSE
-    // =================================================
     return res.json({
       success: true,
       total: combinedVisitors.length,
       visitors: combinedVisitors,
     });
-
   } catch (error) {
-    console.error('getVisitors ERROR:', error);
+    console.error("getVisitors ERROR:", error);
 
     return res.status(500).json({
       success: false,
-      message: 'Gagal mengambil data kunjungan.',
+      message: "Gagal mengambil data kunjungan.",
       error: error.message,
     });
   }
@@ -242,15 +215,11 @@ export const getVisitors = async (req, res) => {
 // =====================================================
 // VALIDATE DEPARTMENT
 // =====================================================
-const validateDepartment = async (
-  connection,
-  department_id
-) => {
+const validateDepartment = async (connection, department_id) => {
   if (!department_id) {
     return true;
   }
 
-  // Jika department_id berupa angka
   if (!isNaN(department_id)) {
     const [rows] = await connection.query(
       `
@@ -265,7 +234,6 @@ const validateDepartment = async (
     return rows.length > 0;
   }
 
-  // Jika berupa nama departemen
   const [rows] = await connection.query(
     `
       SELECT id
@@ -282,20 +250,15 @@ const validateDepartment = async (
 // =====================================================
 // RESOLVE DEPARTMENT ID
 // =====================================================
-const resolveDepartmentId = async (
-  connection,
-  department_id
-) => {
+const resolveDepartmentId = async (connection, department_id) => {
   if (!department_id) {
     return null;
   }
 
-  // Jika sudah berupa ID angka
   if (!isNaN(department_id)) {
     return department_id;
   }
 
-  // Jika berupa nama department
   try {
     const [rows] = await connection.query(
       `
@@ -310,12 +273,8 @@ const resolveDepartmentId = async (
     if (rows.length > 0) {
       return rows[0].id;
     }
-
   } catch (error) {
-    console.error(
-      "resolveDepartmentId ERROR:",
-      error
-    );
+    console.error("resolveDepartmentId ERROR:", error);
   }
 
   return null;
@@ -324,10 +283,7 @@ const resolveDepartmentId = async (
 // =====================================================
 // CREATE MANUAL VISIT
 // =====================================================
-export const createManualVisit = async (
-  req,
-  res
-) => {
+export const createManualVisit = async (req, res) => {
   let connection;
 
   try {
@@ -348,8 +304,6 @@ export const createManualVisit = async (
       purpose,
       host_name,
       notes,
-
-      // DATA UNDANGAN TERSURAT
       invitation_sender,
       letter_number,
       letter_date,
@@ -358,22 +312,15 @@ export const createManualVisit = async (
       event_place,
     } = req.body;
 
-    // =================================================
-    // FILE SURAT
-    // =================================================
     const uploadedLetterFile = req.file
       ? await saveLetterFile(req.file)
       : null;
 
-    // =================================================
     // VALIDASI JENIS KUNJUNGAN
-    // =================================================
     if (
-      ![
-        "dinas",
-        "masyarakat",
-        "undangan_tersurat",
-      ].includes(visit_type)
+      !["dinas", "masyarakat", "undangan_tersurat"].includes(
+        visit_type
+      )
     ) {
       return res.status(400).json({
         success: false,
@@ -381,18 +328,13 @@ export const createManualVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI DATA DASAR
-    // =================================================
     if (
       !full_name ||
       !identity_number ||
       !purpose ||
       (
-        [
-          "dinas",
-          "undangan_tersurat",
-        ].includes(visit_type) &&
+        ["dinas", "undangan_tersurat"].includes(visit_type) &&
         !department_id
       )
     ) {
@@ -405,14 +347,9 @@ export const createManualVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI INSTANSI
-    // =================================================
     if (
-      [
-        "dinas",
-        "undangan_tersurat",
-      ].includes(visit_type) &&
+      ["dinas", "undangan_tersurat"].includes(visit_type) &&
       !institution
     ) {
       return res.status(400).json({
@@ -424,9 +361,7 @@ export const createManualVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI SURAT UNDANGAN
-    // =================================================
     if (
       visit_type === "undangan_tersurat" &&
       (
@@ -445,54 +380,41 @@ export const createManualVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI FILE SURAT
-    // =================================================
     if (
       visit_type === "undangan_tersurat" &&
       !uploadedLetterFile
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "File surat undangan wajib diunggah.",
+        message: "File surat undangan wajib diunggah.",
       });
     }
 
-    // =================================================
     // VALIDASI DEPARTMENT
-    // =================================================
-    const departmentExists =
-      await validateDepartment(
-        connection,
-        department_id
-      );
+    const departmentExists = await validateDepartment(
+      connection,
+      department_id
+    );
 
     if (!departmentExists) {
       return res.status(400).json({
         success: false,
-        message:
-          "Tujuan / bagian yang dipilih tidak ditemukan.",
+        message: "Tujuan / bagian yang dipilih tidak ditemukan.",
       });
     }
 
-    // =================================================
-    // TRANSACTION
-    // =================================================
     await connection.beginTransaction();
 
     const visitor_code = visitorCode();
     const visit_code = visitCode();
 
-    const finalDepartmentId =
-      await resolveDepartmentId(
-        connection,
-        department_id
-      );
+    const finalDepartmentId = await resolveDepartmentId(
+      connection,
+      department_id
+    );
 
-    // =================================================
     // INSERT VISITOR
-    // =================================================
     const [result] = await connection.query(
       `
         INSERT INTO visitors (
@@ -561,9 +483,7 @@ export const createManualVisit = async (
       ]
     );
 
-    // =================================================
     // INSERT VISIT LOG
-    // =================================================
     await connection.query(
       `
         INSERT INTO visit_logs (
@@ -583,14 +503,8 @@ export const createManualVisit = async (
       ]
     );
 
-    // =================================================
-    // COMMIT
-    // =================================================
     await connection.commit();
 
-    // =================================================
-    // RESPONSE
-    // =================================================
     return res.status(201).json({
       success: true,
       message: "Kunjungan berhasil didaftarkan.",
@@ -602,30 +516,22 @@ export const createManualVisit = async (
         letter_file: uploadedLetterFile,
       },
     });
-
   } catch (error) {
     if (connection) {
       try {
         await connection.rollback();
       } catch (rollbackError) {
-        console.error(
-          "Rollback error:",
-          rollbackError
-        );
+        console.error("Rollback error:", rollbackError);
       }
     }
 
-    console.error(
-      "createManualVisit ERROR:",
-      error
-    );
+    console.error("createManualVisit ERROR:", error);
 
     return res.status(500).json({
       success: false,
       message: "Gagal membuat kunjungan.",
       error: error.message,
     });
-
   } finally {
     if (connection) {
       connection.release();
@@ -636,10 +542,7 @@ export const createManualVisit = async (
 // =====================================================
 // CREATE QR VISIT
 // =====================================================
-export const createQrVisit = async (
-  req,
-  res
-) => {
+export const createQrVisit = async (req, res) => {
   let connection;
 
   try {
@@ -660,8 +563,6 @@ export const createQrVisit = async (
       purpose,
       host_name,
       notes,
-
-      // DATA UNDANGAN
       invitation_sender,
       letter_number,
       letter_date,
@@ -670,22 +571,15 @@ export const createQrVisit = async (
       event_place,
     } = req.body;
 
-    // =================================================
-    // FILE SURAT
-    // =================================================
     const uploadedLetterFile = req.file
       ? await saveLetterFile(req.file)
       : null;
 
-    // =================================================
     // VALIDASI JENIS
-    // =================================================
     if (
-      ![
-        "dinas",
-        "masyarakat",
-        "undangan_tersurat",
-      ].includes(visit_type)
+      !["dinas", "masyarakat", "undangan_tersurat"].includes(
+        visit_type
+      )
     ) {
       return res.status(400).json({
         success: false,
@@ -693,18 +587,13 @@ export const createQrVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI DATA DASAR
-    // =================================================
     if (
       !full_name ||
       !identity_number ||
       !purpose ||
       (
-        [
-          "dinas",
-          "undangan_tersurat",
-        ].includes(visit_type) &&
+        ["dinas", "undangan_tersurat"].includes(visit_type) &&
         !department_id
       )
     ) {
@@ -717,14 +606,9 @@ export const createQrVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI INSTANSI
-    // =================================================
     if (
-      [
-        "dinas",
-        "undangan_tersurat",
-      ].includes(visit_type) &&
+      ["dinas", "undangan_tersurat"].includes(visit_type) &&
       !institution
     ) {
       return res.status(400).json({
@@ -736,9 +620,7 @@ export const createQrVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI SURAT
-    // =================================================
     if (
       visit_type === "undangan_tersurat" &&
       (
@@ -757,57 +639,42 @@ export const createQrVisit = async (
       });
     }
 
-    // =================================================
     // VALIDASI FILE SURAT
-    // =================================================
     if (
       visit_type === "undangan_tersurat" &&
       !uploadedLetterFile
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "File surat undangan wajib diunggah.",
+        message: "File surat undangan wajib diunggah.",
       });
     }
 
-    // =================================================
     // VALIDASI DEPARTMENT
-    // =================================================
-    const departmentExists =
-      await validateDepartment(
-        connection,
-        department_id
-      );
+    const departmentExists = await validateDepartment(
+      connection,
+      department_id
+    );
 
     if (!departmentExists) {
       return res.status(400).json({
         success: false,
-        message:
-          "Tujuan / bagian yang dipilih tidak ditemukan.",
+        message: "Tujuan / bagian yang dipilih tidak ditemukan.",
       });
     }
 
-    // =================================================
-    // TRANSACTION
-    // =================================================
     await connection.beginTransaction();
 
     const visitor_code = visitorCode();
     const visit_code = visitCode();
+    const qr_token = `${visit_code}-${Date.now()}`;
 
-    const qr_token =
-      `${visit_code}-${Date.now()}`;
+    const finalDepartmentId = await resolveDepartmentId(
+      connection,
+      department_id
+    );
 
-    const finalDepartmentId =
-      await resolveDepartmentId(
-        connection,
-        department_id
-      );
-
-    // =================================================
     // INSERT VISITOR QR
-    // =================================================
     const [result] = await connection.query(
       `
         INSERT INTO visitors (
@@ -879,9 +746,7 @@ export const createQrVisit = async (
       ]
     );
 
-    // =================================================
     // VISIT LOG
-    // =================================================
     await connection.query(
       `
         INSERT INTO visit_logs (
@@ -901,14 +766,8 @@ export const createQrVisit = async (
       ]
     );
 
-    // =================================================
-    // COMMIT
-    // =================================================
     await connection.commit();
 
-    // =================================================
-    // RESPONSE
-    // =================================================
     return res.status(201).json({
       success: true,
       message: "Registrasi QR berhasil.",
@@ -921,30 +780,22 @@ export const createQrVisit = async (
         letter_file: uploadedLetterFile,
       },
     });
-
   } catch (error) {
     if (connection) {
       try {
         await connection.rollback();
       } catch (rollbackError) {
-        console.error(
-          "Rollback error:",
-          rollbackError
-        );
+        console.error("Rollback error:", rollbackError);
       }
     }
 
-    console.error(
-      "createQrVisit ERROR:",
-      error
-    );
+    console.error("createQrVisit ERROR:", error);
 
     return res.status(500).json({
       success: false,
       message: "Gagal membuat registrasi QR.",
       error: error.message,
     });
-
   } finally {
     if (connection) {
       connection.release();
@@ -955,10 +806,7 @@ export const createQrVisit = async (
 // =====================================================
 // CHECK-IN QR
 // =====================================================
-export const checkInQr = async (
-  req,
-  res
-) => {
+export const checkInQr = async (req, res) => {
   let connection;
 
   try {
@@ -973,9 +821,6 @@ export const checkInQr = async (
       });
     }
 
-    // =================================================
-    // CARI DATA
-    // =================================================
     const [rows] = await connection.query(
       `
         SELECT *
@@ -995,9 +840,6 @@ export const checkInQr = async (
 
     const visitor = rows[0];
 
-    // =================================================
-    // VALIDASI STATUS
-    // =================================================
     if (visitor.status === "checked_in") {
       return res.status(400).json({
         success: false,
@@ -1012,12 +854,8 @@ export const checkInQr = async (
       });
     }
 
-    // =================================================
-    // TRANSACTION
-    // =================================================
     await connection.beginTransaction();
 
-    // CHECK IN
     await connection.query(
       `
         UPDATE visitors
@@ -1029,7 +867,6 @@ export const checkInQr = async (
       [visitor.id]
     );
 
-    // LOG
     await connection.query(
       `
         INSERT INTO visit_logs (
@@ -1051,9 +888,6 @@ export const checkInQr = async (
 
     await connection.commit();
 
-    // =================================================
-    // RESPONSE
-    // =================================================
     return res.json({
       success: true,
       message: "Check-in berhasil.",
@@ -1062,30 +896,22 @@ export const checkInQr = async (
         status: "checked_in",
       },
     });
-
   } catch (error) {
     if (connection) {
       try {
         await connection.rollback();
       } catch (rollbackError) {
-        console.error(
-          "Rollback error:",
-          rollbackError
-        );
+        console.error("Rollback error:", rollbackError);
       }
     }
 
-    console.error(
-      "checkInQr ERROR:",
-      error
-    );
+    console.error("checkInQr ERROR:", error);
 
     return res.status(500).json({
       success: false,
       message: "Gagal melakukan check-in.",
       error: error.message,
     });
-
   } finally {
     if (connection) {
       connection.release();
@@ -1096,10 +922,7 @@ export const checkInQr = async (
 // =====================================================
 // CHECK-OUT
 // =====================================================
-export const checkOut = async (
-  req,
-  res
-) => {
+export const checkOut = async (req, res) => {
   let connection;
 
   try {
@@ -1107,9 +930,6 @@ export const checkOut = async (
 
     const { id } = req.params;
 
-    // =================================================
-    // CARI VISITOR
-    // =================================================
     const [rows] = await connection.query(
       `
         SELECT *
@@ -1129,9 +949,6 @@ export const checkOut = async (
 
     const visitor = rows[0];
 
-    // =================================================
-    // VALIDASI STATUS
-    // =================================================
     if (visitor.status !== "checked_in") {
       return res.status(400).json({
         success: false,
@@ -1139,12 +956,8 @@ export const checkOut = async (
       });
     }
 
-    // =================================================
-    // TRANSACTION
-    // =================================================
     await connection.beginTransaction();
 
-    // CHECK OUT
     await connection.query(
       `
         UPDATE visitors
@@ -1156,7 +969,6 @@ export const checkOut = async (
       [id]
     );
 
-    // LOG
     await connection.query(
       `
         INSERT INTO visit_logs (
@@ -1178,37 +990,26 @@ export const checkOut = async (
 
     await connection.commit();
 
-    // =================================================
-    // RESPONSE
-    // =================================================
     return res.json({
       success: true,
       message: "Check-out berhasil.",
     });
-
   } catch (error) {
     if (connection) {
       try {
         await connection.rollback();
       } catch (rollbackError) {
-        console.error(
-          "Rollback error:",
-          rollbackError
-        );
+        console.error("Rollback error:", rollbackError);
       }
     }
 
-    console.error(
-      "checkOut ERROR:",
-      error
-    );
+    console.error("checkOut ERROR:", error);
 
     return res.status(500).json({
       success: false,
       message: "Gagal melakukan check-out.",
       error: error.message,
     });
-
   } finally {
     if (connection) {
       connection.release();
@@ -1226,9 +1027,6 @@ export const deleteVisitor = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // =====================================================
-    // VALIDASI ID
-    // =====================================================
     if (!id || isNaN(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         success: false,
@@ -1238,9 +1036,6 @@ export const deleteVisitor = async (req, res) => {
 
     connection = await db.getConnection();
 
-    // =====================================================
-    // CEK DATA VISITOR
-    // =====================================================
     const [rows] = await connection.query(
       `
         SELECT id, full_name
@@ -1258,14 +1053,8 @@ export const deleteVisitor = async (req, res) => {
       });
     }
 
-    // =====================================================
-    // MULAI TRANSACTION
-    // =====================================================
     await connection.beginTransaction();
 
-    // =====================================================
-    // HAPUS RIWAYAT LOG KUNJUNGAN
-    // =====================================================
     await connection.query(
       `
         DELETE FROM visit_logs
@@ -1274,9 +1063,6 @@ export const deleteVisitor = async (req, res) => {
       [id]
     );
 
-    // =====================================================
-    // HAPUS DATA VISITOR
-    // =====================================================
     await connection.query(
       `
         DELETE FROM visitors
@@ -1285,25 +1071,18 @@ export const deleteVisitor = async (req, res) => {
       [id]
     );
 
-    // =====================================================
-    // COMMIT
-    // =====================================================
     await connection.commit();
 
     return res.status(200).json({
       success: true,
       message: "Data kunjungan berhasil dihapus.",
     });
-
   } catch (error) {
     if (connection) {
       try {
         await connection.rollback();
       } catch (rollbackError) {
-        console.error(
-          "Rollback deleteVisitor:",
-          rollbackError
-        );
+        console.error("Rollback deleteVisitor:", rollbackError);
       }
     }
 
@@ -1314,7 +1093,6 @@ export const deleteVisitor = async (req, res) => {
       message: "Gagal menghapus data kunjungan.",
       error: error.message,
     });
-
   } finally {
     if (connection) {
       connection.release();
@@ -1342,7 +1120,6 @@ export const updateVisitor = async (req, res) => {
       });
     }
 
-    // Hanya kolom ini yang boleh diubah
     const fields = [
       "full_name",
       "identity_number",
@@ -1363,60 +1140,117 @@ export const updateVisitor = async (req, res) => {
 
     for (const field of fields) {
       if (req.body[field] !== undefined) {
-        data[field] = String(req.body[field] ?? "").trim() || null;
+        data[field] =
+          String(req.body[field] ?? "").trim() || null;
       }
     }
 
-    // Masyarakat: SLRT/MPP. Dinas & undangan: divisi.
+    // MASYARAKAT: SLRT / MPP
     if (rows[0].visit_type === "masyarakat") {
       delete data.department_id;
-      if (data.tempat_pelayanan && !["SLRT", "MPP"].includes(data.tempat_pelayanan)) {
+
+      if (
+        data.tempat_pelayanan &&
+        !["SLRT", "MPP"].includes(data.tempat_pelayanan)
+      ) {
         return res.status(400).json({
           success: false,
           message: "Tujuan masyarakat harus SLRT atau MPP.",
         });
       }
     } else {
+      // DINAS DAN UNDANGAN: MENGGUNAKAN DEPARTMENT
       delete data.tempat_pelayanan;
     }
-    if (!data.tempat_pelayanan) delete data.tempat_pelayanan;
 
-    // Bagian tujuan kosong = pertahankan yang lama
-    if (!data.department_id) {
-      delete data.department_id;
-    } else {
-      data.department_id = await resolveDepartmentId(db, data.department_id);
+    // BAGIAN TUJUAN KOSONG = PERTAHANKAN DATA LAMA
+    if (
+      Object.prototype.hasOwnProperty.call(
+        data,
+        "department_id"
+      )
+    ) {
+      if (!data.department_id) {
+        delete data.department_id;
+      } else {
+        // PERBAIKAN: VALIDASI DEPARTMENT SEBELUM DISIMPAN
+        const departmentExists = await validateDepartment(
+          db,
+          data.department_id
+        );
+
+        if (!departmentExists) {
+          return res.status(400).json({
+            success: false,
+            message:
+              "Tujuan / bagian yang dipilih tidak ditemukan.",
+          });
+        }
+
+        const resolvedId = await resolveDepartmentId(
+          db,
+          data.department_id
+        );
+
+        if (!resolvedId) {
+          return res.status(400).json({
+            success: false,
+            message:
+              "ID tujuan / bagian tidak berhasil ditemukan.",
+          });
+        }
+
+        data.department_id = resolvedId;
+      }
     }
 
     const merged = { ...rows[0], ...data };
 
-    if (!merged.full_name || !merged.identity_number || !merged.purpose) {
+    if (
+      !merged.full_name ||
+      !merged.identity_number ||
+      !merged.purpose
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Nama, identitas, dan keperluan wajib diisi.",
+        message:
+          "Nama, identitas, dan keperluan wajib diisi.",
       });
     }
 
     if (
       data.status !== undefined &&
-      data.status !== rows[0].status &&
-      !["registered", "checked_in", "checked_out"].includes(data.status)
+      !["registered", "checked_in", "checked_out"].includes(
+        data.status
+      )
     ) {
       return res.status(400).json({
         success: false,
-        message: "Status harus registered, checked_in, atau checked_out.",
+        message:
+          "Status harus registered, checked_in, atau checked_out.",
       });
     }
 
     if (Object.keys(data).length > 0) {
-      await db.query("UPDATE visitors SET ? WHERE id = ?", [data, id]);
+      await db.query(
+        "UPDATE visitors SET ? WHERE id = ?",
+        [data, id]
+      );
     }
 
     const [updated] = await db.query(
       `
         SELECT
           v.*,
-          CASE WHEN v.visit_type = 'masyarakat' THEN COALESCE(NULLIF(v.tempat_pelayanan, ''), 'SLRT') ELSE COALESCE(d.name, CAST(v.department_id AS CHAR), '-') END AS department_name,
+          CASE
+            WHEN v.visit_type = 'masyarakat'
+              THEN COALESCE(NULLIF(v.tempat_pelayanan, ''), 'SLRT')
+            ELSE COALESCE(
+              d.name,
+              CAST(v.department_id AS CHAR),
+              '-'
+            )
+          END AS department_name,
           'DATABASE' AS source
         FROM visitors v
         LEFT JOIN departments d ON d.id = v.department_id

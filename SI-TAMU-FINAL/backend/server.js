@@ -1,5 +1,5 @@
 // ======================================================
-// LOAD ENVIRONMENT VARIABLES TERLEBIH DAHULU
+// LOAD ENVIRONMENT VARIABLES
 // ======================================================
 import "dotenv/config";
 
@@ -9,7 +9,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 // ======================================================
-// DATABASE (TAMBAHAN PENGUJIAN)
+// DATABASE TIDB
 // ======================================================
 import db from "./config/db.js";
 
@@ -32,28 +32,67 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // ======================================================
-// CORS
+// CORS CONFIGURATION
 // ======================================================
+function normalizeOrigin(value) {
+  if (!value) return null;
+
+  try {
+    return new URL(value).origin;
+  } catch {
+    return value.trim().replace(/\/+$/, "");
+  }
+}
+
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://127.0.0.1:5173",
+
+  // DOMAIN FRONTEND VERCEL
+  "https://si-tamu-dinsosppkbdanp-3-a-kab-wonogiri-p0k3dykbr-si-tamu.vercel.app",
+
+  // DOMAIN LAMA TETAP DIPERTAHANKAN
   "https://si-tamu-dinsosppkbdanp-3-a-kab-wono.vercel.app",
+
   process.env.FRONTEND_URL,
 ]
   .filter(Boolean)
-  .map((url) => url.trim().replace(/\/+$/, ""));
+  .map(normalizeOrigin);
 
 const corsOptions = {
   origin(origin, callback) {
-    if (!origin) return callback(null, true);
-    const cleanOrigin = origin.replace(/\/+$/, "");
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    const cleanOrigin = normalizeOrigin(origin);
+
     if (allowedOrigins.includes(cleanOrigin)) {
       return callback(null, true);
     }
-    return callback(null, false);
+
+    console.warn("CORS BLOCKED:", origin);
+
+    return callback(
+      new Error("Origin tidak diizinkan oleh CORS.")
+    );
   },
+
   credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+
+  methods: [
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "OPTIONS",
+  ],
+
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+  ],
 };
 
 app.use(cors(corsOptions));
@@ -61,7 +100,14 @@ app.use(cors(corsOptions));
 // ======================================================
 // BODY PARSER
 // ======================================================
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
+
+app.use(
+  express.urlencoded({
+    extended: true,
+    limit: "10mb",
+  })
+);
 
 // ======================================================
 // STATIC FILES - UPLOAD SURAT
@@ -69,19 +115,12 @@ app.use(express.json());
 app.use(
   "/uploads",
   express.static(
-    path.join(
-      __dirname,
-      "uploads"
-    )
+    path.join(__dirname, "uploads")
   )
 );
 
 // ======================================================
-// ROUTES
-// ======================================================
-
-// ======================================================
-// AUTH
+// AUTH ROUTES
 // ======================================================
 app.use(
   "/api/auth",
@@ -89,16 +128,28 @@ app.use(
 );
 
 // ======================================================
-// PUBLIC
-// QR CODE & DEPARTMENTS
+// PUBLIC ROUTES
+// QR CODE DAN DEPARTMENTS
 // ======================================================
+
+// Endpoint lama:
+// /api/public/departments
+// /api/public/registration-qr
 app.use(
   "/api/public",
   publicRoutes
 );
 
+// Endpoint tambahan:
+// /api/departments
+// /api/registration-qr
+app.use(
+  "/api",
+  publicRoutes
+);
+
 // ======================================================
-// VISITORS
+// VISITORS ROUTES
 // ======================================================
 app.use(
   "/api/visitors",
@@ -106,62 +157,134 @@ app.use(
 );
 
 // ======================================================
-// TEST API
+// DATABASE HEALTH CHECK
 // ======================================================
 app.get(
-  "/",
-  (req, res) => {
+  "/api/database-status",
+  async (req, res) => {
+    let connection;
 
-    res.json({
-      success: true,
-      message:
-        "API SI-TAMU berjalan",
-    });
+    try {
+      connection = await db.getConnection();
 
+      const [result] = await connection.query(
+        "SELECT DATABASE() AS database_name"
+      );
+
+      const databaseName = result[0]?.database_name;
+
+      if (databaseName !== "db_sitamu") {
+        return res.status(500).json({
+          success: false,
+          message: "Database yang digunakan bukan db_sitamu.",
+          database: databaseName,
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "Koneksi database TiDB berhasil.",
+        database: databaseName,
+      });
+    } catch (error) {
+      console.error(
+        "DATABASE HEALTH CHECK ERROR:",
+        error
+      );
+
+      return res.status(500).json({
+        success: false,
+        message: "Koneksi database gagal.",
+        error: error.message,
+      });
+    } finally {
+      if (connection) {
+        connection.release();
+      }
+    }
   }
 );
 
 // ======================================================
-// ERROR HANDLER
+// TEST API
 // ======================================================
-app.use(
-  (err, req, res, next) => {
-
-    console.error(
-      "SERVER ERROR:",
-      err
-    );
-
-    res.status(
-      err.status || 500
-    ).json({
-
-      success: false,
-
-      message:
-        err.message ||
-        "Terjadi kesalahan server.",
-
-    });
-
-  }
-);
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "API SI-TAMU berjalan",
+    database: "TiDB Cloud",
+    endpoints: [
+      "/api/auth",
+      "/api/departments",
+      "/api/public/departments",
+      "/api/registration-qr",
+      "/api/public/registration-qr",
+      "/api/visitors",
+      "/api/database-status",
+    ],
+  });
+});
 
 // ======================================================
-// SERVER
+// 404 HANDLER
 // ======================================================
-const PORT =
-  process.env.PORT || 5000;
+app.use((req, res) => {
+  return res.status(404).json({
+    success: false,
+    message: "Endpoint tidak ditemukan.",
+    endpoint: req.originalUrl,
+  });
+});
 
-if (!process.env.VERCEL) {        // tambahan
+// ======================================================
+// GLOBAL ERROR HANDLER
+// ======================================================
+app.use((err, req, res, next) => {
+  console.error(
+    "======================================"
+  );
+
+  console.error(
+    "SERVER ERROR:",
+    err
+  );
+
+  console.error(
+    "REQUEST:",
+    req.method,
+    req.originalUrl
+  );
+
+  console.error(
+    "======================================"
+  );
+
+  const statusCode = err.status || 500;
+
+  return res.status(statusCode).json({
+    success: false,
+    message:
+      err.message ||
+      "Terjadi kesalahan pada server.",
+  });
+});
+
+// ======================================================
+// SERVER CONFIGURATION
+// ======================================================
+const PORT = process.env.PORT || 5000;
+
+// ======================================================
+// START SERVER
+// ======================================================
+if (!process.env.VERCEL) {
   app.listen(PORT, async () => {
-
     console.log(
       "======================================"
     );
 
     console.log(
-      "     SI-TAMU BACKEND SERVER"
+      "       SI-TAMU BACKEND SERVER"
     );
 
     console.log(
@@ -181,37 +304,45 @@ if (!process.env.VERCEL) {        // tambahan
     );
 
     console.log(
-      `FONNTE_TOKEN: ${
-        process.env.FONNTE_TOKEN
-          ? "TERBACA"
-          : "TIDAK TERBACA"
+      `FRONTEND_URL: ${
+        process.env.FRONTEND_URL || "BELUM DIATUR"
       }`
     );
 
-    // ======================================================
-    // PENGUJIAN KONEKSI DATABASE TIDB
-    // ======================================================
+    // TEST DATABASE TIDB
+    let connection;
+
     try {
-      const connection = await db.getConnection();
+      connection = await db.getConnection();
+
+      const [result] = await connection.query(
+        "SELECT DATABASE() AS database_name"
+      );
 
       console.log("DATABASE TIDB: TERHUBUNG");
 
-      connection.release();
-
+      console.log(
+        "DATABASE AKTIF:",
+        result[0].database_name
+      );
     } catch (error) {
-
       console.error(
-        "DATABASE TIDB: GAGAL TERHUBUNG ->",
+        "DATABASE TIDB GAGAL:",
         error.message
       );
-
+    } finally {
+      if (connection) {
+        connection.release();
+      }
     }
 
     console.log(
       "======================================"
     );
-
   });
-}                                 // tambahan
+}
 
-export default app;               // tambahan
+// ======================================================
+// EXPORT APP UNTUK VERCEL
+// ======================================================
+export default app;

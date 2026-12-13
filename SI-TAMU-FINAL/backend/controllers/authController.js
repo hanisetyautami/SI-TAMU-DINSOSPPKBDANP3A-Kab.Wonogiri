@@ -1,3 +1,4 @@
+
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import db from "../config/db.js";
@@ -449,23 +450,11 @@ export const updateMe = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------
-    // UPDATE NAMA DAN EMAIL
-    // --------------------------------------------------
-    await db.execute(
-      `
-      UPDATE users
-      SET
-        name = ?,
-        email = ?
-      WHERE id = ?
-      `,
-      [
-        cleanName,
-        cleanEmail,
-        userId,
-      ]
-    );
+    // ==================================================
+    // VALIDASI PASSWORD SEBELUM UPDATE DATA AKUN
+    // ==================================================
+
+    let hashedPassword = null;
 
     // --------------------------------------------------
     // UPDATE PASSWORD JIKA DIISI
@@ -537,15 +526,34 @@ export const updateMe = async (req, res) => {
       // -----------------------------------------------
       // HASH PASSWORD BARU
       // -----------------------------------------------
-      const hashedPassword =
-        await bcrypt.hash(
-          newPassword,
-          10
-        );
+      hashedPassword = await bcrypt.hash(
+        newPassword,
+        10
+      );
+    }
 
-      // -----------------------------------------------
-      // SIMPAN PASSWORD BARU
-      // -----------------------------------------------
+    // --------------------------------------------------
+    // UPDATE NAMA DAN EMAIL
+    // --------------------------------------------------
+    await db.execute(
+      `
+      UPDATE users
+      SET
+        name = ?,
+        email = ?
+      WHERE id = ?
+      `,
+      [
+        cleanName,
+        cleanEmail,
+        userId,
+      ]
+    );
+
+    // --------------------------------------------------
+    // SIMPAN PASSWORD BARU JIKA ADA
+    // --------------------------------------------------
+    if (hashedPassword) {
       await db.execute(
         `
         UPDATE users
