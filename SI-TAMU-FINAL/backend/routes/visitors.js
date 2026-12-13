@@ -3,6 +3,7 @@ import multer from "multer";
 
 import {
   getVisitors,
+  getVisitorsFixed,
   createManualVisit,
   createQrVisit,
   checkInQr,
@@ -54,6 +55,17 @@ router.get(
   "/",
   authenticate,
   getVisitors
+);
+
+// =====================================================
+// TAMBAHAN: GET SEMUA VISITOR (AMAN DARI '0000-00-00')
+// ADMIN SAJA
+// =====================================================
+
+router.get(
+  "/all",
+  authenticate,
+  getVisitorsFixed
 );
 
 // =====================================================

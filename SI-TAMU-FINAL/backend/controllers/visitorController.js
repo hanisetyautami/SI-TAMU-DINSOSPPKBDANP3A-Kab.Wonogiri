@@ -1274,3 +1274,210 @@ export const updateVisitor = async (req, res) => {
     });
   }
 };
+
+// =====================================================
+// TAMBAHAN: GET VISITORS FIX (AMAN DARI '0000-00-00' & STRICT MODE)
+// =====================================================
+export const getVisitorsFixed = async (req, res) => {
+  try {
+    let visitorsRows = [];
+    let visitorsError = null;
+
+    // 1. AMBIL DATA DARI TABEL VISITORS (JIKA TABEL ADA)
+    try {
+      const [rows] = await db.query(`
+        SELECT
+          v.id,
+          v.visitor_code,
+          v.visit_code,
+          v.full_name,
+          v.identity_number,
+          v.phone,
+          v.institution,
+          v.position,
+          v.email,
+          v.address,
+          v.purpose,
+          v.visit_type,
+          v.tempat_pelayanan,
+          v.status,
+          v.created_at,
+          v.visit_date,
+          v.host_name,
+          v.notes,
+          v.invitation_sender,
+          v.letter_number,
+          v.letter_date,
+          v.letter_subject,
+          v.event_date,
+          v.event_place,
+          v.letter_file,
+          v.department_id,
+          CASE
+            WHEN v.visit_type = 'masyarakat'
+              THEN COALESCE(NULLIF(v.tempat_pelayanan, ''), 'SLRT')
+            ELSE COALESCE(d.name, CAST(v.department_id AS CHAR), '-')
+          END AS department_name,
+          'DATABASE' AS source,
+          v.id AS source_id
+        FROM visitors v
+        LEFT JOIN departments d ON d.id = v.department_id
+        ORDER BY v.id DESC
+      `);
+      visitorsRows = rows;
+    } catch (err) {
+      visitorsError = err.message;
+      console.warn("Query visitors dilewati:", err.message);
+    }
+
+    // 2. AMBIL DATA DARI BUKU_TAMU_DINSOS (AMAN TERHADAP '0000-00-00')
+    let excelRows = [];
+    let dinsosError = null;
+
+    try {
+      const [rows] = await db.query(`
+        SELECT
+          id,
+          COALESCE(NULLIF(kode_pengunjung, ''), 'EXCEL') AS visitor_code,
+          '-' AS visit_code,
+          nama AS full_name,
+          nik AS identity_number,
+          kk,
+          no_hp AS phone,
+          alamat AS address,
+          rt,
+          rw,
+          CONCAT(
+            COALESCE(desa_kelurahan, ''),
+            CASE
+              WHEN kecamatan IS NOT NULL AND kecamatan <> ''
+                THEN CONCAT(', Kec. ', kecamatan)
+              ELSE ''
+            END
+          ) AS institution,
+          desa_kelurahan AS kelurahan,
+          kecamatan,
+          aduan AS purpose,
+          'masyarakat' AS visit_type,
+          COALESCE(NULLIF(status, ''), 'registered') AS status,
+          CASE
+            WHEN CAST(created_at AS CHAR) LIKE '0000-00-00%' THEN NULL
+            ELSE created_at
+          END AS created_at,
+          CASE
+            WHEN CAST(tanggal_datang AS CHAR) = '0000-00-00' THEN NULL
+            ELSE tanggal_datang
+          END AS visit_date,
+          CASE
+            WHEN CAST(tanggal_selesai AS CHAR) = '0000-00-00' THEN NULL
+            ELSE tanggal_selesai
+          END AS tanggal_selesai,
+          COALESCE(NULLIF(tempat_pelayanan, ''), 'SLRT') AS department_name,
+          'EXCEL' AS source,
+          id AS source_id
+        FROM buku_tamu_dinsos
+        ORDER BY id DESC
+      `);
+
+      excelRows = rows;
+    } catch (err) {
+      dinsosError = err.message;
+      console.error("Query buku_tamu_dinsos ERROR:", err.message);
+    }
+
+    // JIKA KEDUA TABEL GAGAL DIQUERY, KEMBALIKAN ERROR YANG JELAS
+    if (visitorsError && dinsosError) {
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil data dari database.",
+        errors: {
+          visitors: visitorsError,
+          buku_tamu_dinsos: dinsosError,
+        },
+      });
+    }
+
+    // 3. GABUNG & HINDARI DUPLIKASI ANTAR SUMBER
+    const normalize = (value) =>
+      String(value ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+
+    const getDateKey = (value) => {
+      if (!value) return "";
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        return `${value.getFullYear()}-${String(
+          value.getMonth() + 1
+        ).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+      }
+      const str = String(value).slice(0, 10);
+      return str === "0000-00-00" ? "" : str;
+    };
+
+    const getDuplicateKey = (visitor) => {
+      const identity = normalize(visitor.identity_number);
+      const name = normalize(visitor.full_name);
+      const personKey = identity || name;
+
+      return [
+        personKey,
+        getDateKey(visitor.visit_date || visitor.created_at),
+        normalize(visitor.visit_type).replace(/[_-]+/g, " "),
+        normalize(visitor.purpose),
+      ].join("|");
+    };
+
+    const combinedVisitors = [];
+    const seenKeys = new Set();
+
+    [...visitorsRows, ...excelRows].forEach((visitor) => {
+      const key = getDuplicateKey(visitor);
+      const canCheckDuplicate = Boolean(
+        (visitor.identity_number || visitor.full_name) &&
+          (visitor.visit_date || visitor.created_at)
+      );
+
+      if (canCheckDuplicate && seenKeys.has(key)) {
+        return;
+      }
+
+      if (canCheckDuplicate) {
+        seenKeys.add(key);
+      }
+
+      combinedVisitors.push(visitor);
+    });
+
+    // 4. URUTKAN BERDASARKAN TANGGAL TERBARU (AMAN DARI NULL)
+    combinedVisitors.sort((a, b) => {
+      const rawA = a.visit_date || a.created_at;
+      const rawB = b.visit_date || b.created_at;
+      const dateA = rawA ? new Date(rawA).getTime() : 0;
+      const dateB = rawB ? new Date(rawB).getTime() : 0;
+
+      return (
+        (Number.isNaN(dateB) ? 0 : dateB) -
+        (Number.isNaN(dateA) ? 0 : dateA)
+      );
+    });
+
+    return res.json({
+      success: true,
+      total: combinedVisitors.length,
+      warnings: {
+        visitors: visitorsError,
+        buku_tamu_dinsos: dinsosError,
+      },
+      visitors: combinedVisitors,
+    });
+  } catch (error) {
+    console.error("getVisitorsFixed ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal mengambil data kunjungan.",
+      error: error.message,
+    });
+  }
+};
