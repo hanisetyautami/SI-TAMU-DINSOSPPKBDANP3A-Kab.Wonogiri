@@ -1,16 +1,31 @@
+
 import axios from "axios";
 
+// ========================================
+// KONFIGURASI URL BACKEND SI-TAMU
+// ========================================
+
+export const API_URL =
+  (
+    import.meta.env.VITE_API_URL ||
+    "https://si-tamu-dinsosppkbdanp3a-kabwonogiri-production.up.railway.app/api"
+  ).replace(/\/+$/, "");
+
+// ========================================
+// AXIOS INSTANCE
+// ========================================
+
 const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// =====================================================
+// ========================================
 // REQUEST INTERCEPTOR
-// Mengambil token login dari localStorage
-// =====================================================
+// Mengirim token autentikasi
+// ========================================
 
 api.interceptors.request.use(
   (config) => {
@@ -22,30 +37,32 @@ api.interceptors.request.use(
 
     return config;
   },
-
   (error) => {
     return Promise.reject(error);
   }
 );
 
-
-// =====================================================
+// ========================================
 // RESPONSE INTERCEPTOR
-// =====================================================
+// Menangani error autentikasi
+// ========================================
 
 api.interceptors.response.use(
   (response) => {
     return response;
   },
-
   (error) => {
     if (error.response?.status === 401) {
-      console.warn("Token tidak valid atau sudah expired.");
+      localStorage.removeItem("sitamu_token");
+      localStorage.removeItem("sitamu_user");
     }
 
     return Promise.reject(error);
   }
 );
 
+// ========================================
+// EXPORT API
+// ========================================
 
 export default api;
