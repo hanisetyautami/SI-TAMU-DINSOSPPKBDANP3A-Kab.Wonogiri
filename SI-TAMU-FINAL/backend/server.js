@@ -1,3 +1,4 @@
+
 // ======================================================
 // LOAD ENVIRONMENT VARIABLES
 // ======================================================
@@ -32,6 +33,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // ======================================================
+// RAILWAY HEALTH CHECK
+// ======================================================
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: "OK",
+    message: "SI-TAMU Backend berjalan di Railway"
+  });
+});
+
+// ======================================================
 // CORS CONFIGURATION
 // ======================================================
 function normalizeOrigin(value) {
@@ -51,9 +63,10 @@ const allowedOrigins = [
   // DOMAIN FRONTEND VERCEL
   "https://si-tamu-dinsosppkbdanp-3-a-kab-wonogiri-p0k3dykbr-si-tamu.vercel.app",
 
-  // DOMAIN LAMA TETAP DIPERTAHANKAN
+  // DOMAIN LAMA
   "https://si-tamu-dinsosppkbdanp-3-a-kab-wono.vercel.app",
 
+  // DOMAIN FRONTEND DARI RAILWAY VARIABLES
   process.env.FRONTEND_URL,
 ]
   .filter(Boolean)
@@ -135,14 +148,19 @@ app.use(
 // Endpoint lama:
 // /api/public/departments
 // /api/public/registration-qr
+
 app.use(
   "/api/public",
   publicRoutes
 );
 
-// Endpoint tambahan:
+// ======================================================
+// ENDPOINT TAMBAHAN
+// ======================================================
+
 // /api/departments
 // /api/registration-qr
+
 app.use(
   "/api",
   publicRoutes
@@ -186,6 +204,7 @@ app.get(
         message: "Koneksi database TiDB berhasil.",
         database: databaseName,
       });
+
     } catch (error) {
       console.error(
         "DATABASE HEALTH CHECK ERROR:",
@@ -197,6 +216,7 @@ app.get(
         message: "Koneksi database gagal.",
         error: error.message,
       });
+
     } finally {
       if (connection) {
         connection.release();
@@ -213,7 +233,9 @@ app.get("/", (req, res) => {
     success: true,
     message: "API SI-TAMU berjalan",
     database: "TiDB Cloud",
+
     endpoints: [
+      "/health",
       "/api/auth",
       "/api/departments",
       "/api/public/departments",
@@ -270,7 +292,7 @@ app.use((err, req, res, next) => {
 });
 
 // ======================================================
-// SERVER CONFIGURATION
+// SERVER CONFIGURATION - RAILWAY
 // ======================================================
 const PORT = process.env.PORT || 5000;
 
@@ -278,7 +300,8 @@ const PORT = process.env.PORT || 5000;
 // START SERVER
 // ======================================================
 if (!process.env.VERCEL) {
-  app.listen(PORT, async () => {
+  app.listen(PORT, "0.0.0.0", async () => {
+
     console.log(
       "======================================"
     );
@@ -296,6 +319,10 @@ if (!process.env.VERCEL) {
     );
 
     console.log(
+      "Host: 0.0.0.0"
+    );
+
+    console.log(
       `JWT_SECRET: ${
         process.env.JWT_SECRET
           ? "TERBACA"
@@ -309,7 +336,9 @@ if (!process.env.VERCEL) {
       }`
     );
 
+    // ================================================
     // TEST DATABASE TIDB
+    // ================================================
     let connection;
 
     try {
@@ -319,18 +348,24 @@ if (!process.env.VERCEL) {
         "SELECT DATABASE() AS database_name"
       );
 
-      console.log("DATABASE TIDB: TERHUBUNG");
+      console.log(
+        "DATABASE TIDB: TERHUBUNG"
+      );
 
       console.log(
         "DATABASE AKTIF:",
         result[0].database_name
       );
+
     } catch (error) {
+
       console.error(
         "DATABASE TIDB GAGAL:",
         error.message
       );
+
     } finally {
+
       if (connection) {
         connection.release();
       }
