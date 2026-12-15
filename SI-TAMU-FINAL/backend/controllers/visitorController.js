@@ -1,3 +1,4 @@
+
 import db from "../config/db.js";
 
 // =====================================================
@@ -32,14 +33,9 @@ const visitCode = () => {
 
 // =====================================================
 // GET VISITORS
-// Mendukung:
-// - visitors
-// - buku_tamu_dinsos
-// - Undangan Tersurat
 // =====================================================
 export const getVisitors = async (req, res) => {
   try {
-    // DATA DARI TABEL VISITORS
     const [visitorsRows] = await db.query(`
       SELECT
         v.id,
@@ -80,7 +76,6 @@ export const getVisitors = async (req, res) => {
       ORDER BY v.created_at DESC
     `);
 
-    // DATA DARI BUKU TAMU LAMA
     let excelRows = [];
 
     try {
@@ -124,7 +119,6 @@ export const getVisitors = async (req, res) => {
       excelRows = [];
     }
 
-    // HINDARI DUPLIKASI ANTAR SUMBER
     const normalize = (value) =>
       String(value ?? "")
         .trim()
@@ -180,7 +174,6 @@ export const getVisitors = async (req, res) => {
       combinedVisitors.push(visitor);
     });
 
-    // URUTKAN BERDASARKAN TANGGAL TERBARU
     combinedVisitors.sort((a, b) => {
       const dateA = new Date(
         a.created_at || a.visit_date || 0
@@ -316,7 +309,6 @@ export const createManualVisit = async (req, res) => {
       ? await saveLetterFile(req.file)
       : null;
 
-    // VALIDASI JENIS KUNJUNGAN
     if (
       !["dinas", "masyarakat", "undangan_tersurat"].includes(
         visit_type
@@ -328,7 +320,6 @@ export const createManualVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI DATA DASAR
     if (
       !full_name ||
       !identity_number ||
@@ -347,7 +338,6 @@ export const createManualVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI INSTANSI
     if (
       ["dinas", "undangan_tersurat"].includes(visit_type) &&
       !institution
@@ -361,7 +351,6 @@ export const createManualVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI SURAT UNDANGAN
     if (
       visit_type === "undangan_tersurat" &&
       (
@@ -380,7 +369,6 @@ export const createManualVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI FILE SURAT
     if (
       visit_type === "undangan_tersurat" &&
       !uploadedLetterFile
@@ -391,7 +379,6 @@ export const createManualVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI DEPARTMENT
     const departmentExists = await validateDepartment(
       connection,
       department_id
@@ -414,7 +401,6 @@ export const createManualVisit = async (req, res) => {
       department_id
     );
 
-    // INSERT VISITOR
     const [result] = await connection.query(
       `
         INSERT INTO visitors (
@@ -483,7 +469,6 @@ export const createManualVisit = async (req, res) => {
       ]
     );
 
-    // INSERT VISIT LOG
     await connection.query(
       `
         INSERT INTO visit_logs (
@@ -575,7 +560,6 @@ export const createQrVisit = async (req, res) => {
       ? await saveLetterFile(req.file)
       : null;
 
-    // VALIDASI JENIS
     if (
       !["dinas", "masyarakat", "undangan_tersurat"].includes(
         visit_type
@@ -587,7 +571,6 @@ export const createQrVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI DATA DASAR
     if (
       !full_name ||
       !identity_number ||
@@ -606,7 +589,6 @@ export const createQrVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI INSTANSI
     if (
       ["dinas", "undangan_tersurat"].includes(visit_type) &&
       !institution
@@ -620,7 +602,6 @@ export const createQrVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI SURAT
     if (
       visit_type === "undangan_tersurat" &&
       (
@@ -639,7 +620,6 @@ export const createQrVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI FILE SURAT
     if (
       visit_type === "undangan_tersurat" &&
       !uploadedLetterFile
@@ -650,7 +630,6 @@ export const createQrVisit = async (req, res) => {
       });
     }
 
-    // VALIDASI DEPARTMENT
     const departmentExists = await validateDepartment(
       connection,
       department_id
@@ -674,7 +653,6 @@ export const createQrVisit = async (req, res) => {
       department_id
     );
 
-    // INSERT VISITOR QR
     const [result] = await connection.query(
       `
         INSERT INTO visitors (
@@ -746,7 +724,6 @@ export const createQrVisit = async (req, res) => {
       ]
     );
 
-    // VISIT LOG
     await connection.query(
       `
         INSERT INTO visit_logs (
@@ -861,7 +838,7 @@ export const checkInQr = async (req, res) => {
         UPDATE visitors
         SET
           status = 'checked_in',
-          check_in = NOW()
+          check_in_at = NOW()
         WHERE id = ?
       `,
       [visitor.id]
@@ -963,7 +940,7 @@ export const checkOut = async (req, res) => {
         UPDATE visitors
         SET
           status = 'checked_out',
-          check_out = NOW()
+          check_out_at = NOW()
         WHERE id = ?
       `,
       [id]
@@ -1019,7 +996,6 @@ export const checkOut = async (req, res) => {
 
 // =====================================================
 // DELETE VISITOR
-// MENGHAPUS DATA KUNJUNGAN
 // =====================================================
 export const deleteVisitor = async (req, res) => {
   let connection;
@@ -1102,7 +1078,6 @@ export const deleteVisitor = async (req, res) => {
 
 // =====================================================
 // UPDATE VISITOR
-// EDIT DATA KUNJUNGAN
 // =====================================================
 export const updateVisitor = async (req, res) => {
   try {
@@ -1145,7 +1120,6 @@ export const updateVisitor = async (req, res) => {
       }
     }
 
-    // MASYARAKAT: SLRT / MPP
     if (rows[0].visit_type === "masyarakat") {
       delete data.department_id;
 
@@ -1159,11 +1133,9 @@ export const updateVisitor = async (req, res) => {
         });
       }
     } else {
-      // DINAS DAN UNDANGAN: MENGGUNAKAN DEPARTMENT
       delete data.tempat_pelayanan;
     }
 
-    // BAGIAN TUJUAN KOSONG = PERTAHANKAN DATA LAMA
     if (
       Object.prototype.hasOwnProperty.call(
         data,
@@ -1173,7 +1145,6 @@ export const updateVisitor = async (req, res) => {
       if (!data.department_id) {
         delete data.department_id;
       } else {
-        // PERBAIKAN: VALIDASI DEPARTMENT SEBELUM DISIMPAN
         const departmentExists = await validateDepartment(
           db,
           data.department_id
@@ -1276,14 +1247,13 @@ export const updateVisitor = async (req, res) => {
 };
 
 // =====================================================
-// TAMBAHAN: GET VISITORS FIX (AMAN DARI '0000-00-00' & STRICT MODE)
+// GET VISITORS FIX
 // =====================================================
 export const getVisitorsFixed = async (req, res) => {
   try {
     let visitorsRows = [];
     let visitorsError = null;
 
-    // 1. AMBIL DATA DARI TABEL VISITORS (JIKA TABEL ADA)
     try {
       const [rows] = await db.query(`
         SELECT
@@ -1324,13 +1294,13 @@ export const getVisitorsFixed = async (req, res) => {
         LEFT JOIN departments d ON d.id = v.department_id
         ORDER BY v.id DESC
       `);
+
       visitorsRows = rows;
     } catch (err) {
       visitorsError = err.message;
       console.warn("Query visitors dilewati:", err.message);
     }
 
-    // 2. AMBIL DATA DARI BUKU_TAMU_DINSOS (AMAN TERHADAP '0000-00-00')
     let excelRows = [];
     let dinsosError = null;
 
@@ -1385,7 +1355,6 @@ export const getVisitorsFixed = async (req, res) => {
       console.error("Query buku_tamu_dinsos ERROR:", err.message);
     }
 
-    // JIKA KEDUA TABEL GAGAL DIQUERY, KEMBALIKAN ERROR YANG JELAS
     if (visitorsError && dinsosError) {
       return res.status(500).json({
         success: false,
@@ -1397,7 +1366,6 @@ export const getVisitorsFixed = async (req, res) => {
       });
     }
 
-    // 3. GABUNG & HINDARI DUPLIKASI ANTAR SUMBER
     const normalize = (value) =>
       String(value ?? "")
         .trim()
@@ -1406,11 +1374,13 @@ export const getVisitorsFixed = async (req, res) => {
 
     const getDateKey = (value) => {
       if (!value) return "";
+
       if (value instanceof Date && !Number.isNaN(value.getTime())) {
         return `${value.getFullYear()}-${String(
           value.getMonth() + 1
         ).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
       }
+
       const str = String(value).slice(0, 10);
       return str === "0000-00-00" ? "" : str;
     };
@@ -1433,9 +1403,10 @@ export const getVisitorsFixed = async (req, res) => {
 
     [...visitorsRows, ...excelRows].forEach((visitor) => {
       const key = getDuplicateKey(visitor);
+
       const canCheckDuplicate = Boolean(
         (visitor.identity_number || visitor.full_name) &&
-          (visitor.visit_date || visitor.created_at)
+        (visitor.visit_date || visitor.created_at)
       );
 
       if (canCheckDuplicate && seenKeys.has(key)) {
@@ -1449,7 +1420,6 @@ export const getVisitorsFixed = async (req, res) => {
       combinedVisitors.push(visitor);
     });
 
-    // 4. URUTKAN BERDASARKAN TANGGAL TERBARU (AMAN DARI NULL)
     combinedVisitors.sort((a, b) => {
       const rawA = a.visit_date || a.created_at;
       const rawB = b.visit_date || b.created_at;
@@ -1483,15 +1453,19 @@ export const getVisitorsFixed = async (req, res) => {
 };
 
 // =====================================================
-// TAMBAHAN: CEK KONEKSI & TABEL DATABASE
+// DEBUG DATABASE
 // =====================================================
 export const debugVisitorsDb = async (req, res) => {
   try {
-    const [dbNameRows] = await db.query("SELECT DATABASE() AS current_db");
+    const [dbNameRows] = await db.query(
+      "SELECT DATABASE() AS current_db"
+    );
+
     const [tablesRows] = await db.query("SHOW TABLES");
 
     let dinsosCount = null;
     let dinsosError = null;
+
     try {
       const [cnt] = await db.query(
         "SELECT COUNT(*) AS total FROM buku_tamu_dinsos"
@@ -1503,8 +1477,11 @@ export const debugVisitorsDb = async (req, res) => {
 
     let visitorsCount = null;
     let visitorsError = null;
+
     try {
-      const [cnt] = await db.query("SELECT COUNT(*) AS total FROM visitors");
+      const [cnt] = await db.query(
+        "SELECT COUNT(*) AS total FROM visitors"
+      );
       visitorsCount = cnt[0]?.total ?? 0;
     } catch (err) {
       visitorsError = err.message;
