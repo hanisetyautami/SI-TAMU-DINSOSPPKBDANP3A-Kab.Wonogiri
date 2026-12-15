@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 // Harus sama dengan secret yang digunakan saat login
 // ======================================================
 const JWT_SECRET =
-  process.env.JWT_SECRET || "sitamu_secret_key_2026";
+  process.env.JWT_SECRET || "48e949dce602510fd19d96680d7200cc874592a62f4c175c28e950bd60fcf00bd675b7686ae05746d39503be69dca0719191f079d7cabfe6c757a9e8fe32962c";
 
 // ======================================================
 // AUTHENTICATE
