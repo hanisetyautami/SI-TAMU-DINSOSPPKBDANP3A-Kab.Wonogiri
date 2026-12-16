@@ -191,13 +191,13 @@ app.get(
 
       const databaseName = result[0]?.database_name;
 
-      if (databaseName !== "db_sitamu") {
-        return res.status(500).json({
-          success: false,
-          message: "Database yang digunakan bukan db_sitamu.",
-          database: databaseName,
-        });
-      }
+      if (databaseName !== process.env.DB_NAME) {
+  return res.status(500).json({
+    success: false,
+    message: "Database yang digunakan tidak sesuai konfigurasi.",
+    database: databaseName,
+  });
+}
 
       return res.json({
         success: true,
