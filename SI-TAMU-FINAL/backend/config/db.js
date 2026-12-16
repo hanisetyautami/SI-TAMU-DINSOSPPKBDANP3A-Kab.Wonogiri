@@ -3,17 +3,22 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-console.log("PEMERIKSAAN ENV DATABASE:", {
-  DB_HOST: process.env.DB_HOST,
-  DB_PORT: process.env.DB_PORT,
-  DB_USER: process.env.DB_USER,
-  DB_NAME: process.env.DB_NAME,
-  DB_PASSWORD_TERISI: Boolean(process.env.DB_PASSWORD),
-});
+const requiredEnv = [
+  "DB_HOST",
+  "DB_USER",
+  "DB_PASSWORD",
+  "DB_NAME",
+];
+
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    console.error(`ENV DATABASE BELUM DIISI: ${key}`);
+  }
+}
 
 const db = mysql.createPool({
   host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 4000,
+  port: Number(process.env.DB_PORT || 4000),
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
@@ -32,11 +37,16 @@ const db = mysql.createPool({
 try {
   const connection = await db.getConnection();
 
+  await connection.ping();
+
+  console.log("==================================");
   console.log("DATABASE TIDB: BERHASIL TERHUBUNG");
+  console.log("==================================");
 
   connection.release();
 } catch (error) {
   console.error("DATABASE TIDB: GAGAL TERHUBUNG");
+  console.error("Kode error:", error.code);
   console.error("Pesan error:", error.message);
 }
 
