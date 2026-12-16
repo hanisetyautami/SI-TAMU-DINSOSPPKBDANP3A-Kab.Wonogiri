@@ -1,9 +1,7 @@
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 
-// ========================================
-// LOAD ENVIRONMENT VARIABLES
-// ========================================
+// Memuat environment variables
 dotenv.config();
 
 // ========================================
@@ -16,19 +14,13 @@ const requiredEnv = [
   "DB_NAME",
 ];
 
-let envError = false;
-
 for (const key of requiredEnv) {
   if (!process.env[key]) {
     console.error(`ENV DATABASE BELUM DIISI: ${key}`);
-    envError = true;
+    throw new Error(
+      `Konfigurasi database belum lengkap. Periksa Railway Variables: ${key}`
+    );
   }
-}
-
-if (envError) {
-  throw new Error(
-    "Konfigurasi database belum lengkap. Periksa Railway Variables."
-  );
 }
 
 // ========================================
@@ -41,7 +33,6 @@ const db = mysql.createPool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
 
-  // SSL TIDB CLOUD
   ssl: {
     minVersion: "TLSv1.2",
     rejectUnauthorized: true,
@@ -50,48 +41,68 @@ const db = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
+  connectTimeout: 20000,
 });
 
 // ========================================
-// PEMERIKSAAN ENVIRONMENT RAILWAY
+// INFORMASI KONFIGURASI (TANPA PASSWORD)
 // ========================================
-console.log("========== CEK ENV DATABASE ==========");
+console.log("======================================");
+console.log("PEMERIKSAAN ENVIRONMENT DATABASE");
+console.log("======================================");
 console.log("DB_HOST tersedia:", !!process.env.DB_HOST);
 console.log("DB_PORT:", process.env.DB_PORT || 4000);
 console.log("DB_USER:", process.env.DB_USER);
-console.log(
-  "DB_PASSWORD tersedia:",
-  !!process.env.DB_PASSWORD
-);
-console.log(
-  "DB_PASSWORD panjang:",
-  process.env.DB_PASSWORD?.length
-);
+console.log("DB_PASSWORD tersedia:", !!process.env.DB_PASSWORD);
 console.log("DB_NAME:", process.env.DB_NAME);
 console.log("======================================");
 
 // ========================================
 // TEST KONEKSI DATABASE
 // ========================================
-try {
-  const connection = await db.getConnection();
+const testDatabaseConnection = async () => {
+  let connection;
 
-  await connection.ping();
+  try {
+    connection = await db.getConnection();
 
-  console.log("======================================");
-  console.log("DATABASE TIDB: BERHASIL TERHUBUNG");
-  console.log("DATABASE AKTIF:", process.env.DB_NAME);
-  console.log("======================================");
+    await connection.ping();
 
-  connection.release();
+    const [rows] = await connection.query(
+      "SELECT DATABASE() AS database_name"
+    );
 
-} catch (error) {
-  console.error("======================================");
-  console.error("DATABASE TIDB: GAGAL TERHUBUNG");
-  console.error("Kode error:", error.code);
-  console.error("Pesan error:", error.message);
-  console.error("======================================");
-}
+    const activeDatabase = rows[0]?.database_name;
+
+    console.log("======================================");
+    console.log("DATABASE TIDB: BERHASIL TERHUBUNG");
+    console.log("DATABASE AKTIF:", activeDatabase);
+    console.log("DATABASE TARGET:", process.env.DB_NAME);
+
+    if (activeDatabase !== process.env.DB_NAME) {
+      console.error("PERINGATAN: DATABASE AKTIF TIDAK SESUAI TARGET.");
+    }
+
+    console.log("======================================");
+
+    return true;
+  } catch (error) {
+    console.error("======================================");
+    console.error("DATABASE TIDB: GAGAL TERHUBUNG");
+    console.error("Kode error:", error.code);
+    console.error("Pesan error:", error.message);
+    console.error("======================================");
+
+    return false;
+  } finally {
+    if (connection) {
+      connection.release();
+    }
+  }
+};
+
+// Jalankan pemeriksaan koneksi
+await testDatabaseConnection();
 
 // ========================================
 // EXPORT DATABASE
